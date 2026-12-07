@@ -26,7 +26,7 @@ function firma(cuerpo, clase) {
   let o = ''; for (let i = 0; i < 6; i++) o += AZ[d[i] % AZ.length]; return o;
 }
 const ymd = dias => new Date(dias * 86400000).toISOString().slice(0, 10);
-// clase 'P' = Pro pagado; clase 'T' = prueba completa de 40 días (se entrega sola a cada celular nuevo)
+// clase 'P' = Pro pagado; clase 'T' = prueba completa (10 días; las entregadas antes duran 40) (se entrega sola a cada celular nuevo)
 function crearPro(dias, clase) {
   clase = clase === 'T' ? 'T' : 'P';
   const vence = Math.floor(Date.now() / 86400000) + Math.max(1, Math.min(800, Math.round(dias)));
