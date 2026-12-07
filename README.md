@@ -17,6 +17,9 @@ Reloj: cron-job.org cada minuto llama a /api/avisos?tick=1. Guarda los avisos en
 - Gratis: sin código. Lía con IA de prueba: 10 mensajes de texto por semana por celular (tope total por día). Se cuenta en Redis si está conectado.
 - Pro: códigos `MD-P...` que llevan su fecha de vencimiento y una firma. Se crean desde la app (Ajustes › Crear código Pro) con el código de creador. La firma usa `PRO_SECRETO` o, si no existe, una clave derivada de `GEMINI_API_KEY` (si se cambia esa clave, los códigos Pro dejan de valer).
 - Número de WhatsApp para pagar: constante `WA_PRO` en index.html.
+- Pago con QR (Ajustes › Planes › Quiero Pro): la mamá ve el QR (`qr-pago.png`) con el monto mensual o anual, toca «Ya pagué» y se abre WhatsApp con un enlace para aprobar. El dueño abre el enlace, que lleva a la página central de pagos de todas las apps (`espacio-al-dia.vercel.app/pro-admin.html?app=mamaaldia`), y toca «Aprobar y activar». Esa página llama a `api/pago.js` de esta app con la clave del dueño; aquí se crea el código Pro (1 mes o 1 año, más lo que le quedaba) y la app de la mamá lo recoge sola.
+- Precios: Mamás fundadoras (las primeras 100 que pagan) Bs 19 al mes o Bs 190 al año, para siempre; después Bs 29 al mes o Bs 249 al año.
+- Necesita en Vercel de mamaaldia-app la variable `EAD_CLAVE_PRO` (o `CLAVE_PRO`) con el mismo valor que en Espacio al Día, y Upstash conectado (llaves `mad:pagosol:*`, `mad:pagosols`, `mad:fundadoras`).
 
 ## Voz del recorrido guiado
 Los pasos con `a:N` usan `guia/N.mp3`. Los demás piden su voz a `/api/lia` (modo `guia_voz`): el servidor la crea una sola vez con la voz de Lía y la guarda en Vercel Blob (`guia-voz/`). Solo acepta textos cuya huella está en `api/_guia.js`. Si cambias un texto del recorrido, regenera esa lista con el script de node que lee `const TOUR=[...]` de index.html.
