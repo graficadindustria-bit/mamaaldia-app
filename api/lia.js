@@ -17,6 +17,7 @@ async function guiaGuardar(h, o) {
 }
 const guiaMemo = {};
 const LIMITE = { creador: 300, invitada: 80, pro: 60, prueba: 40 }; // mensajes por día (mejor esfuerzo)
+const FUNDADORAS = 100; // las primeras 100 mamás que pagan el Pro: Bs 19 al mes para siempre
 const PRUEBA_SEMANA = 10, PRUEBA_TOTAL_DIA = 400, DIAS_PRUEBA = 40, PRUEBAS_NUEVAS_DIA = 300; // plan Gratis: 10 mensajes con IA por semana y por celular; tope total por día
 // Contador: en Redis (Upstash) si está conectado; si no, en memoria (mejor esfuerzo).
 const RURL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL, RTOK = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -253,6 +254,40 @@ module.exports = async (req, res) => {
     const ok = await redis([['HSET', 'mad:encuesta', dh, JSON.stringify(fila)]]);
     if (!ok) return res.status(503).json({ error: 'sin-base' });
     return res.status(200).json({ ok: true });
+  }
+  // Pago del plan Pro con QR: la mamá avisa que pagó (pago_solicitar), el dueño lo aprueba desde la página central
+  // de pagos (espacio-al-dia.vercel.app/pro-admin.html, llaves comunes «pagos:») y la app recoge su código Pro sola (pago_estado).
+  if (b.modo === 'pago_precio' || b.modo === 'pago_solicitar' || b.modo === 'pago_estado') {
+    if (!disp) return res.status(400).json({ error: 'dispositivo' });
+    const dh = crypto.createHash('sha256').update('disp:' + disp).digest('hex').slice(0, 24);
+    const [esF, nF] = (await redis([['SISMEMBER', 'mad:fundadoras', dh], ['SCARD', 'mad:fundadoras']])) || [0, 0];
+    const fundadora = !!esF || +nF < FUNDADORAS;
+    const precio = fundadora ? { mes: 19, anio: 190 } : { mes: 29, anio: 249 };
+    if (b.modo === 'pago_precio') return res.status(200).json(Object.assign({ fundadora }, precio));
+    if (b.modo === 'pago_solicitar') {
+      if (await contar('mad:pago-n:' + dh + ':' + new Date().toISOString().slice(0, 10), 86400) > 6) return res.status(429).json({ error: 'limite' });
+      const periodo = b.periodo === 'anio' ? 'anio' : 'mes', id = crypto.randomBytes(6).toString('hex').slice(0, 10);
+      const sol = { app: 'mad', appN: 'Mamá al Día', plan: 'pro', planN: fundadora ? 'Pro (mamá fundadora)' : 'Pro', periodo, monto: precio[periodo], fundadora, nombre: limpio(b.nombre, 60), creado: Date.now(), disp: dh };
+      const ok = await redis([['SET', 'pagos:sol:' + id, JSON.stringify(sol), 'EX', String(60 * 86400)], ['LPUSH', 'pagos:sols', id], ['LTRIM', 'pagos:sols', '0', '199']]);
+      if (!ok) return res.status(503).json({ error: 'sin-base' });
+      return res.status(200).json({ id, monto: sol.monto });
+    }
+    const id = String(b.id || '').replace(/[^a-z0-9]/g, '').slice(0, 12);
+    const r0 = await redis([['GET', 'pagos:sol:' + id], ['GET', 'mad:pagocod:' + id]]);
+    if (!r0) return res.status(503).json({ error: 'sin-base' });
+    if (!r0[0]) return res.status(404).json({ error: 'no-existe' });
+    const sol = JSON.parse(r0[0]);
+    if (sol.disp !== dh) return res.status(404).json({ error: 'no-existe' });
+    if (!sol.aprobada) return res.status(200).json({ estado: 'pendiente' });
+    if (r0[1]) return res.status(200).json(Object.assign({ estado: 'aprobada' }, JSON.parse(r0[1])));
+    // Si ya tenía Pro vigente, los días que le quedaban se suman.
+    const act = b.actual ? tipoDe(b.actual) : null;
+    const resto = act && act.tipo === 'pro' && act.vence ? Math.max(0, Math.ceil((Date.parse(act.vence) - Date.now()) / 86400000)) : 0;
+    const n = crearPro((sol.periodo === 'anio' ? 366 : 31) + resto);
+    if (!n) return res.status(503).json({ error: 'sin-clave' });
+    await redis([['SET', 'mad:pagocod:' + id, JSON.stringify(n), 'NX', 'EX', String(60 * 86400)]].concat(sol.fundadora ? [['SADD', 'mad:fundadoras', dh]] : []));
+    const fin = await redis([['GET', 'mad:pagocod:' + id]]);
+    return res.status(200).json(Object.assign({ estado: 'aprobada' }, fin && fin[0] ? JSON.parse(fin[0]) : n));
   }
   // Observaciones de las mamás (en cualquier momento, desde Ajustes)
   if (b.modo === 'observacion') {
