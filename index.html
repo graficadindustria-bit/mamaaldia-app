@@ -833,7 +833,7 @@ function openPlanes(){const fila=(ok,t)=>`<div class="pl-it"><span>${ok?'✓':'�
 const PAGO_KEY='mamaaldia-pago-pend';let pagoPer='mes',pagoPre=null;
 function pagoPend(){try{const p=JSON.parse(localStorage.getItem(PAGO_KEY)||'null');if(p&&p.t>Date.now()-30*864e5)return p;localStorage.removeItem(PAGO_KEY)}catch(e){}return null}
 async function pagarDlg(per){if(per)pagoPer=per;
- if(!pagoPre){dlg('<h3>Plan Pro</h3><div class="small muted">Cargando el precio…</div>');try{const r=await fetch('/api/lia',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({modo:'pago_precio',dispositivo:devId()})});if(r.ok)pagoPre=await r.json()}catch(e){}
+ if(!pagoPre){dlg('<h3>Plan Pro</h3><div class="small muted">Cargando el precio…</div>');try{const r=await fetch('/api/pago',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({modo:'precio',dispositivo:devId()})});if(r.ok)pagoPre=await r.json()}catch(e){}
   if(!pagoPre){dlg('<h3>Plan Pro</h3><div class="small muted">No pude cargar el precio. Revisa tu internet e inténtalo de nuevo.</div><div class="dlg-act"><button class="btn ghost" onclick="openPlanes()">Volver</button><button class="btn" onclick="pagarDlg()">Reintentar</button></div>');return}}
  const m=pagoPre[pagoPer];
  dlg(`<h3>Plan Pro${pagoPre.fundadora?' 🌸':''}</h3>${pagoPre.fundadora?'<div class="pl-fund">🌸 Eres de las <b>primeras 100 mamás</b>: tu precio de fundadora queda para siempre.</div>':''}
@@ -843,14 +843,14 @@ async function pagarDlg(per){if(per)pagoPer=per;
  <div class="small" style="margin-top:10px">1. Paga <b>Bs ${m}</b> con este QR desde tu banco. Si estás en el mismo celular, guarda el QR y súbelo en la app de tu banco.<br>2. Toca <b>Ya pagué</b> y manda la foto del comprobante por WhatsApp.<br>3. Apenas confirmemos tu pago, <b>tu plan Pro se activa solo</b>. No tienes que escribir ningún código.</div>
  <div class="dlg-act"><button class="btn ghost" onclick="openPlanes()">Volver</button><button class="btn" onclick="yaPague()">Ya pagué</button></div>`)}
 async function yaPague(){const per=pagoPer,m=pagoPre[per],nom=(S&&S.profile&&S.profile.mom)||'';const w=window.open('about:blank','_blank');toast('Preparando tu aviso de pago…');let id='';
- try{const r=await fetch('/api/lia',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({modo:'pago_solicitar',dispositivo:devId(),periodo:per,nombre:nom})});const j=await r.json().catch(()=>({}));if(r.ok&&j.id)id=j.id}catch(e){}
- const txt='Hola, pagué el plan Pro '+(per==='anio'?'anual':'mensual')+' de Mamá al Día (Bs '+m+'). Te envío el comprobante.'+(nom?'\nNombre: '+nom:'')+(id?'\n\nPara activarlo: https://espacio-al-dia.vercel.app/pro-admin.html?aprobar='+id:'');
+ try{const r=await fetch('/api/pago',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({modo:'solicitar',dispositivo:devId(),periodo:per,nombre:nom,codigo:aiCode()})});const j=await r.json().catch(()=>({}));if(r.ok&&j.id)id=j.id}catch(e){}
+ const txt='Hola, pagué el plan Pro '+(per==='anio'?'anual':'mensual')+' de Mamá al Día (Bs '+m+'). Te envío el comprobante.'+(nom?'\nNombre: '+nom:'')+(id?'\n\nPara activarlo: https://espacio-al-dia.vercel.app/pro-admin.html?app=mamaaldia&aprobar='+id:'');
  const u=waPro(txt);if(w)w.location.href=u;else location.href=u;
  if(id){try{localStorage.setItem(PAGO_KEY,JSON.stringify({id,t:Date.now()}))}catch(e){}closeDlg();toast('Listo. Apenas confirmemos tu pago, tu plan Pro se activa solo')}}
 async function pagoRevisar(){const p=pagoPend();if(!p||document.hidden)return;
- try{const r=await fetch('/api/lia',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({modo:'pago_estado',dispositivo:devId(),id:p.id,actual:aiCode()})});const j=await r.json().catch(()=>({}));
+ try{const r=await fetch('/api/pago',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({modo:'estado',dispositivo:devId(),id:p.id})});const j=await r.json().catch(()=>({}));
   if(r.status===404){localStorage.removeItem(PAGO_KEY);return}
-  if(j.estado==='aprobada'&&j.codigo){localStorage.removeItem(PAGO_KEY);setCode(j.codigo);setPlan({tipo:'pro',vence:j.vence,revisado:ymd(new Date()),prueba:false,agotada:''});pagoPre=null;
+  if(j.aprobada&&j.codigo){localStorage.removeItem(PAGO_KEY);setCode(j.codigo);setPlan({tipo:'pro',vence:j.vence,revisado:ymd(new Date()),prueba:false,agotada:''});pagoPre=null;
    dlg(`<h3>¡Tu plan Pro ya está activo! 🌸</h3><div class="small muted">Gracias por tu pago. Lía con IA te acompaña todos los días hasta el ${esc(fmtDate(fromYmd(j.vence)))}.</div><div class="dlg-act"><button class="btn" onclick="closeDlg()">¡Genial!</button></div>`);render()}}catch(e){}}
 setInterval(pagoRevisar,30000);document.addEventListener('visibilitychange',pagoRevisar);setTimeout(pagoRevisar,3000);
 // Solo creador: graba (una vez) la voz suave de cada paso del recorrido y muestra cuáles quedaron listos
