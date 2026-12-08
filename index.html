@@ -7,8 +7,8 @@
 <script>function aplicarTema(t){var d=t==='oscuro'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.setAttribute('data-theme',d?'dark':'light');var m=document.getElementById('mtc');if(m)m.content=d?'#211A17':'#F2E4DA'}try{aplicarTema((JSON.parse(localStorage.getItem('mamaaldia-v1')||'{}').tema)||'claro')}catch(e){aplicarTema('claro')}</script>
 <meta name="description" content="Mamá al Día: escribe como te salga y Lía te ordena agenda, medicamentos, menú y compras. Versión de prueba.">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="favicon.png?v=5">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=5">
+<link rel="icon" href="favicon-v6.png">
+<link rel="apple-touch-icon" href="apple-touch-icon-v6.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mamá al Día">
@@ -328,17 +328,17 @@ const CAT={
 const SECT=['Verduras','Frutas','Carnes','Lácteos y huevos','Panadería','Abarrotes'];
 /* Recetas: k = momentos (d desayuno, s merienda/media mañana, a almuerzo, c cena). i = ingredientes por porción adulta. al = alérgenos */
 const REC=[
- {id:'avena',n:'Avena con leche y banana',k:'d',i:{avena:.04,leche:.2,banana:.5},al:['leche']},
+ {id:'avena',min:12,n:'Avena con leche y banana',k:'d',i:{avena:.04,leche:.2,banana:.5},al:['leche']},
  {id:'huevopan',n:'Huevo revuelto con pan y mandarina',k:'d',i:{huevo:1,pan:1,mandarina:1},al:['huevo','gluten']},
- {id:'panqueso',n:'Pan con queso y leche tibia',k:'d',i:{pan:1,queso:.03,leche:.2},al:['leche','gluten']},
- {id:'quinualeche',n:'Quinua con leche y manzana',k:'d',i:{quinua:.04,leche:.2,manzana:.5},al:['leche']},
+ {id:'panqueso',min:12,n:'Pan con queso y leche tibia',k:'d',i:{pan:1,queso:.03,leche:.2},al:['leche','gluten']},
+ {id:'quinualeche',min:12,n:'Quinua con leche y manzana',k:'d',i:{quinua:.04,leche:.2,manzana:.5},al:['leche']},
  {id:'panqueques',n:'Panqueques de banana y avena',k:'d',i:{banana:1,huevo:1,avena:.03},al:['huevo']},
  {id:'yogurpapaya',n:'Yogur con papaya y avena',k:'d',i:{yogur:.15,papaya:.15,avena:.02},al:['leche']},
- {id:'cunape',n:'Cuñapé con leche',k:'d',i:{almidon:.05,queso:.04,leche:.2,huevo:.3},al:['leche','huevo']},
+ {id:'cunape',min:12,n:'Cuñapé con leche',k:'d',i:{almidon:.05,queso:.04,leche:.2,huevo:.3},al:['leche','huevo']},
  {id:'s_banana',n:'Banana en rodajas',k:'s',i:{banana:1}},
  {id:'s_papaya',n:'Papaya en cubitos',k:'s',i:{papaya:.15}},
- {id:'s_mandarina',n:'Mandarina en gajos (sin semillas)',k:'s',i:{mandarina:1}},
- {id:'s_manzana',n:'Manzana en tajadas finas',k:'s',i:{manzana:1}},
+ {id:'s_mandarina',min:12,n:'Mandarina en gajos (sin semillas)',k:'s',i:{mandarina:1}},
+ {id:'s_manzana',min:12,n:'Manzana en tajadas finas',k:'s',i:{manzana:1}},
  {id:'s_yogur',n:'Yogur con frutilla picada',k:'s',i:{yogur:.12,frutilla:.04},al:['leche']},
  {id:'s_palta',n:'Pan con palta',k:'s',i:{pan:1,palta:.25},al:['gluten']},
  {id:'s_huevo',n:'Huevo duro en trocitos',k:'s',i:{huevo:1},al:['huevo']},
@@ -441,14 +441,14 @@ function kidOf(x){return (x&&x.kid)||kids()[0].id}
 function kidName(id){const k=kids().find(k=>k.id===id);return k?k.name:''}
 function kidFromText(t){const n=norm(t||'');const ks=kids();if(ks.length<2)return ks[0].id;const hit=ks.find(k=>k.name&&n.includes(norm(k.name)));return (hit||activeKid()).id}
 function monthsOf(b){if(!b)return 36;const d=fromYmd(b),n=new Date();return (n.getFullYear()-d.getFullYear())*12+(n.getMonth()-d.getMonth())-(n.getDate()<d.getDate()?1:0)}
-function ageTextOf(b){const m=monthsOf(b);if(m<24)return m+' meses';const y=Math.floor(m/12);return y+' año'+(y>1?'s':'')}
+function ageTextOf(b){const m=monthsOf(b);if(m<24)return m+(m===1?' mes':' meses');const y=Math.floor(m/12);return y+' año'+(y>1?'s':'')}
 function factorOf(m){return m<24?.3:m<48?.45:m<96?.6:m<156?.8:1}
-function kidsFactor(){return kids().reduce((a,k)=>a+factorOf(monthsOf(k.birth)),0)}
+function kidsFactor(){return comen().reduce((a,k)=>a+factorOf(monthsOf(k.birth)),0)}
 function ageMonths(){const b=S.profile.birth;if(!b)return 36;const d=fromYmd(b),n=new Date();return (n.getFullYear()-d.getFullYear())*12+(n.getMonth()-d.getMonth())-(n.getDate()<d.getDate()?1:0)}
-function ageText(){const m=ageMonths();if(m<24)return m+' meses';const y=Math.floor(m/12),r=m%12;return y+' años'+(r?' y '+r+(r>1?' meses':' mes'):'')}
+function ageText(){const m=ageMonths();if(m<24)return m+(m===1?' mes':' meses');const y=Math.floor(m/12),r=m%12;return y+' años'+(r?' y '+r+(r>1?' meses':' mes'):'')}
 function kidFactor(){const m=ageMonths();return m<24?.3:m<48?.45:m<96?.6:m<156?.8:1}
-function portion(k,mm){const m=mm??ageMonths();
- if(m<12)return 'Menor de 1 año: la alimentación la guía el pediatra.';
+function portion(k,mm){const m=mm??youngest();
+ if(m<12)return k==='s'?'Para tu bebé: blandito, en trozos que pueda agarrar o aplastado.':'Para tu bebé: en puré o bien aplastado, sin sal ni azúcar. La leche de vaca, solo para cocinar.';
  const big=k==='a'||k==='c';
  if(m<24)return big?'Porción orientativa: ½ a ¾ taza, en trocitos blandos.':k==='d'?'Porción orientativa: ½ taza.':'Porción orientativa: ½ fruta o ¼ taza.';
  if(m<48)return big?'Porción orientativa: ¾ a 1 taza en total (¼ proteína, ¼ arroz o papa, ½ verduras).':k==='d'?'Porción orientativa: ½ a ¾ taza.':'Porción orientativa: 1 fruta pequeña o ½ taza.';
@@ -458,7 +458,8 @@ function portion(k,mm){const m=mm??ageMonths();
 
 /* ====================== menú y compras ====================== */
 function rnd(seed){let s=seed%2147483647;if(s<=0)s+=2147483646;return()=>(s=s*16807%2147483647)/2147483647}
-function youngest(){return Math.min(...kids().map(k=>monthsOf(k.birth)))}
+function comen(){return kids().filter(k=>monthsOf(k.birth)>=6)}
+function youngest(){const c=comen();return c.length?Math.min(...c.map(k=>monthsOf(k.birth))):36}
 function okRec(r,mm){if(r.min&&(mm??youngest())<r.min)return false;const al=S.profile.allergies||[];if((r.al||[]).some(a=>al.includes(a)))return false;
  const dis=(S.profile.dislikes||[]).map(norm);if(dis.some(d=>norm(r.n).includes(d)||Object.keys(r.i).some(k=>norm(CAT[k].n).includes(d))))return false;return true}
 function price(k){return S.prices[k]!=null?S.prices[k]:CAT[k].p}
@@ -786,7 +787,7 @@ async function tick(){if(!S||!S.profile.mom||tourSnap)return;const al=dueAlerts(
  let say=[];for(const a of al){if(!S.notified[a.id]){S.notified[a.id]=1;changed=true;notify('Mamá al Día',a.title+' · '+a.sub,a.id);if(a.say)say.push(a.say)}}
  if(changed&&document.visibilityState==='visible'&&!rec&&!busy){avisoSonido();if(say.length)setTimeout(()=>speak(say.slice(0,3).join(' ')),1100)}
  if(changed){save();if(S.tab==='hoy')render()}}
-async function notify(title,body,tag){try{if(!('Notification' in window)||Notification.permission!=='granted')return;const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)r.showNotification(title,{body,icon:'icon-192.png',badge:'icon-192.png',tag:tag||body,renotify:true,silent:false,requireInteraction:true,vibrate:[300,120,300,120,300]});else new Notification(title,{body,icon:'icon-192.png',silent:false})}catch(e){}}
+async function notify(title,body,tag){try{if(!('Notification' in window)||Notification.permission!=='granted')return;const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)r.showNotification(title,{body,icon:'icon-192-v6.png',badge:'icon-192-v6.png',tag:tag||body,renotify:true,silent:false,requireInteraction:true,vibrate:[300,120,300,120,300]});else new Notification(title,{body,icon:'icon-192-v6.png',silent:false})}catch(e){}}
 function dismissAlert(id){S.notified['x'+id]=1;save();render()}
 function giveDose(mid,aid){const m=S.meds.find(x=>x.id===mid);if(!m)return;m.given.push(Date.now());S.health.push({id:uid(),kid:kidOf(m),ts:Date.now(),type:'dosis',text:'Dosis de '+m.name+(m.dose?' '+m.dose:'')});if(aid)S.notified['x'+aid]=1;save();render();const nx=medNext(m);toast(nx?'Anotado. Próxima dosis '+hm(new Date(nx)):'Tratamiento terminado')}
 
@@ -1011,7 +1012,7 @@ async function talk(v,opts={}){
 let lastVoice=null;
 function retryVoice(id){const v=lastVoice;S.chat=S.chat.filter(m=>m.id!==id);if(!v){toast('Graba la nota otra vez');render();return}lastVoice=null;const old=S.chat.find(m=>m.id===v.meId);if(old)S.chat=S.chat.filter(m=>m!==old);talkVoice(v.blob,v.secs)}
 let esperaA=null;
-function espera(){if(!S||S.voice===false)return;try{const a=new Audio('/espera/'+(1+Math.floor(Math.random()*4))+'.mp3');esperaA=a;a.onended=a.onerror=()=>{if(esperaA===a)esperaA=null};const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{if(esperaA===a)esperaA=null})}catch(e){esperaA=null}}
+function espera(){return;/* quitado a pedido: sin «Un momento, lo estoy pensando» */if(!S||S.voice===false)return;try{const a=new Audio('/espera/'+(1+Math.floor(Math.random()*4))+'.mp3');esperaA=a;a.onended=a.onerror=()=>{if(esperaA===a)esperaA=null};const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{if(esperaA===a)esperaA=null})}catch(e){esperaA=null}}
 async function talkVoice(blob,secs){const img=pendImg;pendImg=null;espera();
  const me={id:uid(),from:'me',text:'🎤 Nota de voz ('+secs+' s)',img:img&&img.thumb,ts:Date.now()};S.chat.push(me);lastVoice={blob,secs,meId:me.id};S.tab='lia';typingOn();busy=true;
  try{const b64=await new Promise((ok,ko)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(',')[1]);fr.onerror=ko;fr.readAsDataURL(blob)});
@@ -1042,7 +1043,7 @@ function recBar(){if(!rec)return;let b=$('#recbar');if(!b){b=document.createElem
  const s=Math.floor((Date.now()-rec.t0)/1000);if(s>=180&&!rec.done){finishRec(false);return}
  const live=(rec.final+' '+rec.interim).trim();
  b.className='recbar'+(rec.cancel?' cancel':'')+((aiCode()&&canAudio()&&!rec.ready)?' wait':'');
- b.innerHTML=`<span class="dot"></span><span class="tm">${Math.floor(s/60)}:${pad(s%60)}</span><span class="hint">${rec.cancel?'Suelta para cancelar':live?esc(live):(aiCode()&&canAudio()&&!rec.ready)?'Un segundito… espera la vibración y habla':rec.auto?'Te escucho… cuando termines de hablar, lo envío':rec.locked?'Te escucho… toca Enviar cuando termines':'Te escucho… suelta para enviar · desliza ← para cancelar'}</span>${rec.locked?'<button class="x" onclick="finishRec(true)">✕</button><button class="ok" onclick="finishRec(false)">Enviar</button>':''}`}
+ b.innerHTML=`<span class="dot"></span><span class="tm">${Math.floor(s/60)}:${pad(s%60)}</span><span class="hint">${rec.cancel?'Suelta para cancelar':live?esc(live):(aiCode()&&canAudio()&&!rec.ready)?'Preparando el micrófono…':rec.auto?'Te escucho… cuando termines de hablar, lo envío':rec.locked?'Te escucho… toca Enviar cuando termines':'Te escucho… suelta para enviar · desliza ← para cancelar'}</span>${rec.locked?'<button class="x" onclick="finishRec(true)">✕</button><button class="ok" onclick="finishRec(false)">Enviar</button>':''}`}
 function stopUI(){if(rec){clearInterval(rec.timer);if(rec.btn)rec.btn.classList.remove('rec')}const b=$('#recbar');if(b)b.remove()}
 let micSt=null,micOff=null;
 function micKeep(){clearTimeout(micOff);micOff=setTimeout(()=>{if(micSt&&!rec){micSt.getTracks().forEach(t=>t.stop());micSt=null}},S.wake?50:90000)}
@@ -1125,7 +1126,7 @@ requestAnimationFrame(orbLoop);
 let wakeSR=null;
 function activarHolaLia(){if(!SRc()){toast('Este navegador no permite "Hola Lía". Prueba con Chrome.');return}S.wake=true;save();toast('Listo: di "Hola Lía" cuando quieras');try{wakeTick()}catch(e){}if(tourI<0)render();else{const b=document.querySelector('.tcard .tw');if(b)b.remove()}}
 function wakeStop(){const g=wakeSR;wakeSR=null;if(g){g.onend=null;try{g.abort()}catch(e){}}}
-function wakeOk(){return S&&S.wake&&SRc()&&!tourSnap&&!document.hidden&&!rec&&!busy&&!($('#dlg')||{}).open}
+function wakeOk(){return S&&S.wake&&SRc()&&!tourSnap&&!document.hidden&&!rec&&!busy&&!document.body.classList.contains('lia-talk')&&!($('#dlg')||{}).open}
 let wakeWait=0,talkStuck=0;
 // Si la marca de "Lía está hablando" quedó pegada sin que nada suene, la quitamos (si no, Hola Lía no vuelve a escuchar)
 function talkCheck(){if(!document.body.classList.contains('lia-talk')){talkStuck=0;return}let sonando=!!vozSrc||!!esperaA;try{sonando=sonando||speechSynthesis.speaking}catch(e){}try{const ta=typeof tourHabla==='function'&&tourHabla.a;if(ta&&!ta.paused&&!ta.ended)sonando=true}catch(e){}
@@ -1134,7 +1135,7 @@ function wakeTick(){try{talkCheck()}catch(e){}
  // escucha vieja o trabada: la reiniciamos (el navegador a veces la deja muda sin avisar)
  if(wakeSR&&!rec){const g=wakeSR,now=Date.now();if((!g.on&&now-g.t0>8000)||(now-g.t0>55000&&now-(g.ev||0)>3000)){wakeStop();return}}
  if(Date.now()<wakeWait)return;
- if(!wakeOk()){if(wakeSR&&(tourSnap||rec||busy||document.hidden))wakeStop();return}if(wakeSR)return;
+ if(!wakeOk()){if(wakeSR&&(tourSnap||rec||busy||document.hidden||document.body.classList.contains('lia-talk')))wakeStop();return}if(wakeSR)return;
  const g=new (SRc())();wakeSR=g;g.t0=Date.now();g.lang='es-BO';g.continuous=true;g.interimResults=true;
  g.onstart=g.onaudiostart=()=>{g.on=true};g.onsoundstart=g.onspeechstart=()=>{g.ev=Date.now()};
  g.onresult=ev=>{g.ev=Date.now();let t='';for(let i=ev.resultIndex;i<ev.results.length;i++)t+=' '+ev.results[i][0].transcript;
@@ -1480,14 +1481,16 @@ function menuDeIA(j){const x=j&&j.menu;if(!x||!Array.isArray(x.dias)||!x.dias.le
  const para=String(x.para||'').slice(0,40);const k=kids().find(k=>k.name&&norm(para).includes(norm(k.name)));
  let desde=/^\d{4}-\d{2}-\d{2}$/.test(x.desde||'')?x.desde:ymd(new Date());const dd=(fromYmd(desde)-startDay(new Date()))/864e5;if(!(dd>=-1&&dd<=62))desde=ymd(new Date());
  return menuGuardar({para:k?k.name:(para||'Tu peque'),kid:k?k.id:'',meses:k&&k.birth?monthsOf(k.birth):null,desde,dias,ia:true})}
+function soloLecheCard(){const k=kids().find(k=>monthsOf(k.birth)<6)||activeKid();return `<div class="card"><b>${esc(k.name||'Tu bebé')} tiene ${ageTextOf(k.birth)}</b><div class="small" style="margin-top:6px">Hasta los 6 meses se alimenta solo con leche materna o fórmula, a libre demanda. No necesita agua, jugos ni otras comidas. Las primeras papillas empiezan cerca de los 6 meses, cuando el pediatra lo indique.</div><div class="small muted" style="margin-top:8px">Cuando cumpla 6 meses, aquí aparecerá su menú de la semana y su lista de compras.</div></div>`}
+function lecheNota(){const b=kids().filter(k=>monthsOf(k.birth)<6);if(!b.length||!comeSolidos())return '';return `<div class="note">🍼 ${b.map(k=>esc(k.name||'Tu bebé')+' ('+ageTextOf(k.birth)+')').join(' y ')} todavía toma solo leche, así que este menú y la lista de compras son para ${comen().length?esc(comen().map(k=>k.name||'tu hijo').join(' y ')):'la familia'}${S.profile.adults>0?' y los adultos':''}.</div>`}
 function vMenu(){
  if(!comeSolidos()){const k=activeKid();return `${menusLia()}<div class="card"><b>${esc(k.name||'Tu bebé')} tiene ${ageTextOf(k.birth)}</b><div class="small" style="margin-top:6px">Hasta los 6 meses se alimenta solo con leche materna o fórmula, a libre demanda. No necesita agua, jugos ni otras comidas. Las primeras papillas empiezan cerca de los 6 meses, cuando el pediatra lo indique.</div><div class="small muted" style="margin-top:8px">Cuando cumpla 6 meses, pídele a Lía: "arma un menú de 7 días para ${esc(k.name||'mi bebé')}".</div></div>`}
  const w=fromYmd(S.menu.week);const ti=Math.round((startDay(new Date())-w)/864e5);if(menuDayIdx==null)menuDayIdx=Math.max(0,Math.min(6,ti));
  const d=S.menu.days[menuDayIdx];
- return `${menusLia()}${budgetCard()}
+ return `${menusLia()}${lecheNota()}${budgetCard()}
  <div class="week">${S.menu.days.map((_,i)=>{const dd=addDays(w,i);return `<button class="${i===menuDayIdx?'on':''} ${i===ti?'today':''}" onclick="menuDayIdx=${i};render()">${DSH[dd.getDay()]}<b>${dd.getDate()}</b></button>`}).join('')}</div>
- <div class="card">${SLOTS.map(([id,lab,time,k])=>{const r=RECBY[d[id]];return `<div class="meal"><div class="t">${time}</div><div style="flex:1;min-width:0"><div class="k">${lab}</div><div class="n">${r?esc(r.n):'—'}</div>${r&&Object.keys(r.i).length?`<div class="small muted">${Object.keys(r.i).map(k=>CAT[k].n.split(' (')[0]).join(', ')}</div>`:''}${r&&(k==='d'||k==='a'||k==='c')&&!r.cheap?(()=>{const g=groupsOf(r);const miss=Object.keys(GRPN).filter(x=>!g.has(x));return `<div class="tiny" style="margin:3px 0;color:${miss.length?'var(--sun)':'var(--sage)'}">${miss.length?'Tiene '+g.size+' de 5 grupos · agrega: '+miss.map(x=>GRPN[x].toLowerCase()).join(', ')+(miss.includes('grasa')?' (unas gotas de aceite de palta u oliva)':''):'✓ Los 5 grupos: cereal, grasa, fruta, verdura y proteína'}</div>`})():''}<div class="tiny muted">${portion(k)}</div><button class="swap" onclick="swapMeal(${menuDayIdx},'${id}')">Cambiar</button></div></div>`}).join('')}</div>
- <div class="note"><b>Regla de los 5 grupos:</b> en desayuno, almuerzo y cena intenta que haya cereal, grasa buena, fruta, verdura y proteína. ${ageMonths()<24?'<b>Hasta los 2 años:</b> sin azúcar, poca sal y nada de golosinas con colorantes (como la tartracina). ':''}</div>
+ <div class="card">${SLOTS.map(([id,lab,time,k])=>{const r=RECBY[d[id]];return `<div class="meal"><div class="t">${time}</div><div style="flex:1;min-width:0"><div class="k">${lab}</div><div class="n">${r?esc(r.n):'—'}</div>${r&&Object.keys(r.i).length?`<div class="small muted">${Object.keys(r.i).map(k=>CAT[k].n.split(' (')[0]).join(', ')}</div>`:''}${r&&(k==='d'||k==='a'||k==='c')&&!r.cheap?(()=>{const g=groupsOf(r);const miss=Object.keys(GRPN).filter(x=>!g.has(x));return `<div class="tiny" style="margin:3px 0;color:${miss.length?'var(--sun)':'var(--sage)'}">${miss.length?'Para completar los 5 grupos, súmale: '+miss.map(x=>x==='grasa'?'unas gotas de aceite de palta u oliva':GRPN[x].toLowerCase()).join(', '):'✓ Los 5 grupos: cereal, grasa, fruta, verdura y proteína'}</div>`})():''}<div class="tiny muted">${portion(k)}</div><button class="swap" onclick="swapMeal(${menuDayIdx},'${id}')">Cambiar</button></div></div>`}).join('')}</div>
+ <div class="note"><b>Regla de los 5 grupos:</b> en desayuno, almuerzo y cena intenta que haya cereal, grasa buena, fruta, verdura y proteína. ${youngest()<24?'<b>Hasta los 2 años:</b> sin azúcar, poca sal y nada de golosinas con colorantes (como la tartracina). ':''}</div>
  <div class="note"><b>Porciones orientativas generales.</b> Cada niño es distinto: consulta con tu pediatra o nutricionista, también para introducir alimentos que pueden dar alergia. Corta uvas, salchichas y frutas redondas en trocitos para evitar atragantamientos.</div>
  <button class="btn ghost block" onclick="makeMenu();save();render();toast('Nuevo menú listo')">Nuevo menú</button>`}
 function vPrecios(){const L=S.priceLog||[];const by={};for(const x of L)(by[x.key]=by[x.key]||[]).push(x);
@@ -1507,7 +1510,7 @@ function priceLogDlg(){const stores=[...new Set((S.priceLog||[]).map(x=>x.store)
  <div class="dlg-act"><button class="btn ghost" onclick="closeDlg()">Cancelar</button><button class="btn" onclick="savePriceLog()">Guardar</button></div>`)}
 function savePriceLog(){const n=$('#plN').value.trim(),p=parseFloat($('#plP').value);if(!n||!p){toast('Escribe el producto y el precio');return}
  const o=mkPrice(n,p,$('#plU').value,$('#plS').value);const ad=priceAdvice(o);S.priceLog=S.priceLog||[];S.priceLog.push(o);applyPrice(o);save();closeDlg();foodSeg='precios';render();toast(ad.t)}
-function vMes(){if(!S.plan||!S.plan[S.menu.week]||Object.keys(S.plan).length<4)makeMonth();S.plan[S.menu.week]=JSON.parse(JSON.stringify(S.menu));
+function vMes(){if(!comeSolidos())return soloLecheCard();if(!S.plan||!S.plan[S.menu.week]||Object.keys(S.plan).length<4)makeMonth();S.plan[S.menu.week]=JSON.parse(JSON.stringify(S.menu));
  const ws=Object.keys(S.plan).sort().slice(0,4);const ti=ymd(new Date());
  return `<div class="note"><b>Menú del mes.</b> 4 semanas armadas con tu presupuesto, alergias y lo que no le gusta. Cada lunes la semana nueva pasa sola a "Menú" y a la lista de compras.</div>
  ${ws.map((w,wi)=>{const m=S.plan[w];const w0=fromYmd(w);return `<div class="sect"><h2>Semana ${wi+1} · ${w0.getDate()} ${MON[w0.getMonth()].slice(0,3)}</h2>${wi===0?'<span class="chip c-comida">Esta semana</span>':''}</div>
@@ -1516,11 +1519,12 @@ function vMes(){if(!S.plan||!S.plan[S.menu.week]||Object.keys(S.plan).length<4)m
 function swapMeal(di,slot){const k=SLOTS.find(s=>s[0]===slot)[3];const cur=S.menu.days[di][slot];const opts=REC.filter(r=>r.k===k&&okRec(r)&&r.id!==cur);if(!opts.length)return;
  const used=new Set(S.menu.days.map(d=>d[slot]));const fresh=opts.filter(r=>!used.has(r.id));const pool=fresh.length?fresh:opts;S.menu.days[di][slot]=pool[Math.floor(Math.random()*pool.length)].id;save();render()}
 function vCompras(){
- const L=shopList();const ex=S.extraShop;const left=L.filter(x=>!S.shopChecked[x.id]).reduce((a,x)=>a+x.cost,0);
+ const L=comeSolidos()?shopList():[];const ex=S.extraShop;const left=L.filter(x=>!S.shopChecked[x.id]).reduce((a,x)=>a+x.cost,0);
  const by={};for(const x of L)(by[x.s]=by[x.s]||[]).push(x);
  const its=[...S.items].sort((a,b)=>itemLeft(a)-itemLeft(b));
  const dur=`<div class="sect" style="margin-top:4px"><h2>Productos que se acaban</h2><button class="btn sm soft" onclick="itemDlg()">+ Agregar</button></div>
  <div class="card">${its.length?`<ul class="tl">${its.map(it=>{const l=itemLeft(it);const pc=Math.max(0,Math.min(100,l/it.days*100));return `<li><div class="b"><div class="ttl">${esc(it.name)}</div><div class="bar" style="margin:5px 0 3px;height:7px"><i style="width:${pc}%;background:${l<=3?'var(--danger)':l<=7?'var(--sun)':'var(--sage)'}"></i></div><span class="tiny muted">${l<=0?'Ya se debe haber acabado':'Quedan unos '+l+' días'} · dura ${it.days} días${it.price?' · '+bs(it.price):''} · ${esc(it.who||'Familia')}</span></div><div style="display:flex;flex-direction:column;gap:6px"><button class="btn sm ghost" onclick="boughtItem('${it.id}')">Compré</button><button class="p" style="border:0;background:transparent;color:var(--sub)" onclick="delItem('${it.id}')" aria-label="Quitar">✕</button></div></li>`}).join('')}</ul>`:'<div class="empty">Dile a Lía: "la crema de Sofi le dura 2 meses, cuesta 330 Bs".</div>'}</div>`;
+ if(!comeSolidos())return `${dur}<div class="sect"><h2>Lista de la semana</h2></div><form class="ask" style="border-color:var(--line)" onsubmit="event.preventDefault();addExtra()"><input id="exi" placeholder="Agregar algo (pañales, jabón…)"><button aria-label="Agregar">${IC.send}</button></form>${ex.length?`<div class="card"><div class="grp">Otros</div><ul class="shop">${ex.map(x=>`<li class="${x.checked?'on':''}"><button class="check ${x.checked?'on':''}" onclick="togExtra('${x.id}')" aria-label="Marcar">${x.checked?IC.ok:''}</button><span class="n">${esc(x.n)}</span><button class="p" onclick="delExtra('${x.id}')" aria-label="Quitar">✕</button></li>`).join('')}</ul></div>`:''}<div class="tiny muted" style="text-align:center">Mientras tu bebé tome solo leche, aquí anotas pañales, fórmula y lo que necesites. Cuando cumpla 6 meses se suma la lista del menú.</div>`;
  return `${dur}<div class="sect"><h2>Lista de la semana</h2></div><div class="card"><div class="row between"><div><b>Falta comprar: ${bs(left)}</b><div class="small muted">Precios estimados. Toca un precio para corregirlo.</div></div><button class="btn sm" onclick="shareList()">Enviar</button></div></div>
  <form class="ask" style="border-color:var(--line)" onsubmit="event.preventDefault();addExtra()"><input id="exi" placeholder="Agregar algo (pañales, jabón…)"><button aria-label="Agregar">${IC.send}</button></form>
  ${ex.length?`<div class="card"><div class="grp">Otros</div><ul class="shop">${ex.map(x=>`<li class="${x.checked?'on':''}"><button class="check ${x.checked?'on':''}" onclick="togExtra('${x.id}')" aria-label="Marcar">${x.checked?IC.ok:''}</button><span class="n">${esc(x.n)}</span><button class="p" onclick="delExtra('${x.id}')" aria-label="Quitar">✕</button></li>`).join('')}</ul></div>`:''}
@@ -1632,7 +1636,7 @@ async function pushTest(){try{const sub=await pushSub(true);if(!sub){toast('Prim
 
 /* ====================== novedades y recorrido ====================== */
 const NOV_V='2026-11-25d';
-const NOVEDADES=[['🎁','10 días de prueba completa','Toda mamá nueva tiene 10 días con todo lo del plan Pro: Lía con IA, notas de voz, fotos y menú por edad. Después sigue gratis con lo básico, o pasa al Pro.'],['▶️','Recorrido guiado con ejemplos','Lía te muestra cómo se hace: escribe sola una cita, un remedio, una compra, un gasto, un precio y el menú, y te lleva a ver dónde quedó guardado cada uno. Al terminar, los ejemplos se borran y tus datos quedan como estaban.'],['💎','Planes Gratis y Pro','Con el plan Gratis pruebas Lía con IA: 10 mensajes por semana. Con el plan Pro (Bs 29 al mes) la tienes todos los días, con notas de voz, fotos y menú por edad. Las primeras 100 mamás lo tienen a Bs 19. Míralo en Ajustes › Planes.'],['🍲','Menú a medida para cada hijo','Pídele a Lía: "arma un menú de 15 días para mi niña de 2 años". Lo hace por los días que quieras (7, 15, 20 o un mes), según su edad, alergias y lo que no le gusta. Si tienes varios hijos, te pregunta para cuál. Lo ves en Menú y lo puedes compartir por WhatsApp.'],['⏳','Sin silencios incómodos','Apenas terminas tu nota de voz, Lía te dice "Un momento, lo estoy pensando" mientras prepara la respuesta, que tarda unos segundos. Así sabes que te escuchó.'],['✅','Todo activado desde el inicio','La voz de Lía, "Hola Lía" y los avisos ya vienen encendidos. La primera vez, acepta el permiso de avisos. Puedes apagar cualquier cosa en Ajustes.'],['🔔','Avisos con la app cerrada','Tus citas, remedios y pagos te avisan aunque no tengas la app abierta. Toca el aviso y Lía te lo dice en voz alta.'],['🎙️','Lía con voz nueva','Una voz más cálida y con acento latinoamericano. Y si activas "Hola Lía", empieza a escucharte sin tocar nada.'],['🔊','Si la voz de Lía cambia de tono','La voz principal de Lía tiene un cupo de uso diario. Cuando se agota, la app usa la voz de tu celular, que suena distinta, hasta que el cupo se renueva al día siguiente. Esto pasa solo en esta fase de prueba: en la versión de Play Store, la voz suave de Lía será la voz de toda la app, siempre.'],['🌸','Colores nuevos','Tonos nude y oro rosa, más suaves. Si prefieres el modo oscuro, está en Ajustes.'],['🌿','Frases de calma','Al abrir la app, una frase para respirar y empezar el día con calma.'],['🙋','Te habla de usted si prefieres','Actívalo en Ajustes y Lía te tratará de usted.'],['📍','Lugares para ir con niños','Parques, restaurantes, terapias y pediatras de tu ciudad, en Menú › Lugares.']];
+const NOVEDADES=[['🎁','10 días de prueba completa','Toda mamá nueva tiene 10 días con todo lo del plan Pro: Lía con IA, notas de voz, fotos y menú por edad. Después sigue gratis con lo básico, o pasa al Pro.'],['▶️','Recorrido guiado con ejemplos','Lía te muestra cómo se hace: escribe sola una cita, un remedio, una compra, un gasto, un precio y el menú, y te lleva a ver dónde quedó guardado cada uno. Al terminar, los ejemplos se borran y tus datos quedan como estaban.'],['💎','Planes Gratis y Pro','Con el plan Gratis pruebas Lía con IA: 10 mensajes por semana. Con el plan Pro (Bs 29 al mes) la tienes todos los días, con notas de voz, fotos y menú por edad. Las primeras 100 mamás lo tienen a Bs 19. Míralo en Ajustes › Planes.'],['🍲','Menú a medida para cada hijo','Pídele a Lía: "arma un menú de 15 días para mi niña de 2 años". Lo hace por los días que quieras (7, 15, 20 o un mes), según su edad, alergias y lo que no le gusta. Si tienes varios hijos, te pregunta para cuál. Lo ves en Menú y lo puedes compartir por WhatsApp.'],['✅','Todo activado desde el inicio','La voz de Lía, "Hola Lía" y los avisos ya vienen encendidos. La primera vez, acepta el permiso de avisos. Puedes apagar cualquier cosa en Ajustes.'],['🔔','Avisos con la app cerrada','Tus citas, remedios y pagos te avisan aunque no tengas la app abierta. Toca el aviso y Lía te lo dice en voz alta.'],['🎙️','Lía con voz nueva','Una voz más cálida y con acento latinoamericano. Y si activas "Hola Lía", empieza a escucharte sin tocar nada.'],['🔊','Si la voz de Lía cambia de tono','La voz principal de Lía tiene un cupo de uso diario. Cuando se agota, la app usa la voz de tu celular, que suena distinta, hasta que el cupo se renueva al día siguiente. Esto pasa solo en esta fase de prueba: en la versión de Play Store, la voz suave de Lía será la voz de toda la app, siempre.'],['🌸','Colores nuevos','Tonos nude y oro rosa, más suaves. Si prefieres el modo oscuro, está en Ajustes.'],['🌿','Frases de calma','Al abrir la app, una frase para respirar y empezar el día con calma.'],['🙋','Te habla de usted si prefieres','Actívalo en Ajustes y Lía te tratará de usted.'],['📍','Lugares para ir con niños','Parques, restaurantes, terapias y pediatras de tu ciudad, en Menú › Lugares.']];
 function novedades(auto){try{localStorage.setItem('md-nov',NOV_V)}catch(e){}
  dlg(`<h3 style="margin-bottom:2px">Novedades de Mamá al Día</h3><div class="tiny muted" style="margin-bottom:10px">Lo nuevo de esta versión</div>
  <div class="novs">${NOVEDADES.map(([i,t,d])=>`<div class="nov"><span class="ni">${i}</span><div><b>${t}</b><div class="small muted">${d}</div></div></div>`).join('')}</div>
@@ -1748,7 +1752,7 @@ function tourFin(){try{localStorage.setItem('md-tour2','1')}catch(e){}tourSeq++;
 /* ====================== bienvenida ====================== */
 function renderWelcome(){
  $('#root').innerHTML=`<div class="welcome" id="wel">
- <img class="logo" src="icon-512.png" alt="">
+ <img class="logo" src="icon-512-v6.png" alt="">
  <h1>Mamá al Día</h1>
  <p>Escribe o dicta como te salga. Lía lo ordena por ti.</p>
  <div style="margin:16px 0 8px">
@@ -1801,7 +1805,7 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPro
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent);
 function installBanner(w){if(standalone())return '';if(!deferredPrompt&&!isIOS())return '';
- return `<div class="install"><img src="icon-192.png" alt="" style="width:36px;height:36px;border-radius:9px"><div class="b"><b>Instálala como app</b><br>${isIOS()?'En Safari toca Compartir y luego "Agregar a inicio".':'Queda en tu pantalla de inicio y te avisa.'}</div>${deferredPrompt?'<button class="btn sm" onclick="doInstall()">Instalar</button>':''}</div>`}
+ return `<div class="install"><img src="icon-192-v6.png" alt="" style="width:36px;height:36px;border-radius:9px"><div class="b"><b>Instálala como app</b><br>${isIOS()?'En Safari toca Compartir y luego "Agregar a inicio".':'Queda en tu pantalla de inicio y te avisa.'}</div>${deferredPrompt?'<button class="btn sm" onclick="doInstall()">Instalar</button>':''}</div>`}
 async function doInstall(){if(!deferredPrompt)return;deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;render()}
 
 /* ====================== inicio ====================== */
@@ -1809,7 +1813,7 @@ S=load();if(S){if(!S.defs1){S.defs1=1;S.wake=true}S=Object.assign(blank(),S);S.c
 (()=>{try{const q=new URLSearchParams(location.search).get('c');if(q){setCode(q.toUpperCase().replace(/\s+/g,''));history.replaceState(null,'',location.pathname);setTimeout(()=>checkCode(aiCode()),800)}}catch(e){}})();
 (function pidePermiso(){if(!('Notification' in window)||Notification.permission!=='default')return;const f=()=>{if(!S||!S.profile||!S.profile.mom||($('#dlg')||{}).open)return;document.removeEventListener('pointerup',f,true);askNotif()};document.addEventListener('pointerup',f,true)})();
 render();calmaInicio();novAuto();setTimeout(encuestaAuto,12000);
-window.addEventListener('pointerup',e=>{if(rec&&rec.held)micUp(e)});window.addEventListener('pointercancel',e=>{if(rec&&rec.held)micUp(e)});
+window.addEventListener('pointerup',e=>{if(rec&&rec.held)micUp(e)});document.addEventListener('pointerdown',e=>{if(document.body.classList.contains('lia-talk')&&!tourSnap&&!(e.target.closest&&e.target.closest('.mic')))liaCalla()},true);window.addEventListener('pointercancel',e=>{if(rec&&rec.held)micUp(e)});
 try{if('speechSynthesis' in window){speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices()}}catch(e){}
 setTimeout(()=>{try{if('Notification' in window&&Notification.permission==='granted')pushSync(true)}catch(e){}},4000);
 function avisoHablar(t){if(!t)return;S.tab='hoy';render();setTimeout(()=>speak(String(t).slice(0,300),true),400)}
