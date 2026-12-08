@@ -986,9 +986,23 @@ function loadImg(f){const u=URL.createObjectURL(f);const im=new Image();im.onloa
  pendImg={full:sc(1280,.82).split(',')[1],thumb:sc(260,.7)};URL.revokeObjectURL(u);render();const i=$('#ci');if(i){i.placeholder='Cuéntale qué te preocupa de la foto…';i.focus()}};im.onerror=()=>toast('No pude abrir esa foto');im.src=u}
 function imgBox(){return pendImg?`<div class="pimg"><img src="${pendImg.thumb}" alt="Foto adjunta"><span>Foto lista para enviar</span><button type="button" onclick="pendImg=null;render()" aria-label="Quitar foto">✕</button></div>`:''}
 function fmt(t){return esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^\s*[-•]\s+/gm,'• ')}
+// Órdenes cortas que Lía entiende sola, sin IA: callarse ("cancela", "basta") y llevarte a una pantalla ("muéstrame el menú")
+function liaCalla(){vozSeq++;try{if(vozSrc)vozSrc.stop()}catch(e){}vozSrc=null;try{speechSynthesis.cancel()}catch(e){}try{if(esperaA){esperaA.onended=esperaA.onerror=null;esperaA.pause();esperaA=null}}catch(e){}document.body.classList.remove('lia-talk')}
+const CALLA_RE=/\b(cancela\w*|basta|silencio|callate|calla|detente|stop|para(le)? ya|ya para|deja de hablar)\b/;
+const LUGARES_NAV=[[/\b(menu|comida|comidas)\b/,'comidas','menu','tu menú'],[/\b(lista de )?compras?\b/,'comidas','compras','tu lista de compras'],[/\bgastos?\b/,'comidas','gastos','tus gastos'],[/\bprecios?\b/,'comidas','precios','tus precios'],[/\blugares\b/,'comidas','lugares','los lugares'],[/\b(agenda|citas|calendario)\b/,'agenda','','tu agenda'],[/\b(salud|remedios?|medicamentos?)\b/,'salud','','la salud'],[/\b(inicio|hoy)\b/,'hoy','','el inicio'],[/\b(ajustes|configuracion|planes?)\b/,'ajustes','','Ajustes']];
+function liaLocal(v){let n=norm(v).replace(/[¿?¡!.,;:]/g,' ').replace(/\s+/g,' ').trim();n=n.replace(/^(hola|ola|oye|hey)\s+(lia|lea|leah)\s*/,'').replace(/^(lia|por favor|porfa)\s+/,'').trim();
+ if(!n)return null;const pal=n.split(' ').length;
+ if(pal<=6&&(CALLA_RE.test(n)||/^(no\s+)?(para|alto|ya|nada|olvidalo|dejalo|no importa)(\s+(por favor|porfa))?$/.test(n)))return {calla:true};
+ if(pal<=8&&/\b(muestra(me)?|mostrar|abre|abrir|abreme|ve|vete|vamos|ir|ire|llevame|lleva|ensena(me)?|ver|quiero ver|pasa(me)?|anda)\b/.test(n)&&!/\b(arma|armame|haz|hazme|crea|creame|prepara|preparame|dame|planifica|organiza|dias|semana entera|nuevo)\b/.test(n)){
+  for(const [re,tab,seg,txt] of LUGARES_NAV)if(re.test(n))return {tab,seg,txt}}
+ return null}
+function liaLocalHaz(o){liaCalla();if(o.calla){S.chat.push({id:uid(),from:'lia',ts:Date.now(),text:'Listo, me callo 🤫 Dime "Hola Lía" cuando me necesites.'});save();render();return}
+ const t='Aquí está '+o.txt+'.';S.chat.push({id:uid(),from:'lia',ts:Date.now(),text:t});
+ if(o.tab==='ajustes'){save();render();openSettings()}else{if(o.seg)foodSeg=o.seg;S.tab=o.tab;save();window.scrollTo(0,0);render()}speak(t)}
 async function talk(v,opts={}){
  const img=pendImg;pendImg=null;aiCode.was=!!aiCode();
  S.chat.push({id:uid(),from:'me',text:v,img:img&&img.thumb,ts:Date.now()});const inp=$('#ci');if(inp)inp.value='';const qa=$('#qa');if(qa)qa.value='';
+ if(!pendImg&&!img){const lo=liaLocal(v);if(lo){liaLocalHaz(lo);return}}
  if(!aiCode()&&!pruebaOk()){if(menuBasico(v)){render();if(opts.speak)speakLast();return}if(/\b(consejo|consejos|aconsej\w*|gu[ií]ame|orient\w*|qu[eé] (hago|le doy|puedo hacer)|es normal|me preocupa|ayudame con|ay[uú]dame con)\b/i.test(v)){S.chat.push({id:uid(),from:'lia',ts:Date.now(),text:'Para darte consejos y guías (también con fotos) necesito estar en modo Lía con IA. Esta semana ya usaste tus mensajes de prueba: con el plan Pro me tienes todos los días (míralo en Ajustes › Planes). Si ya tienes código, toca "Activar Lía con IA". Mientras tanto, si es urgente, llama a tu pediatra.'});save();render();return}liaReply(v);render();if(opts.speak)speakLast();return}
  typingOn();busy=true;
  try{const j=await liaAsk2(Object.assign({texto:v},img?{imagen:img.full,imgMime:'image/jpeg'}:{}));typingOff();applyAI(j,v);if(j.plan==='gratis'&&j.restantes<=3){const m=S.chat[S.chat.length-1];if(m&&m.from==='lia'){m.extra=(m.extra?m.extra+'\n':'')+(j.restantes>0?(j.restantes===1?'Te queda 1 mensaje':'Te quedan '+j.restantes+' mensajes')+' con Lía con IA esta semana.':'Usaste tus 10 mensajes con Lía con IA de esta semana. Con el plan Pro me tienes todos los días.');save()}}}
@@ -1002,7 +1016,7 @@ async function talkVoice(blob,secs){const img=pendImg;pendImg=null;espera();
  const me={id:uid(),from:'me',text:'🎤 Nota de voz ('+secs+' s)',img:img&&img.thumb,ts:Date.now()};S.chat.push(me);lastVoice={blob,secs,meId:me.id};S.tab='lia';typingOn();busy=true;
  try{const b64=await new Promise((ok,ko)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(',')[1]);fr.onerror=ko;fr.readAsDataURL(blob)});
   const j=await liaAsk2(Object.assign({audio:b64,mime:blob.type||'audio/webm'},img?{imagen:img.full,imgMime:'image/jpeg'}:{}));typingOff();
-  lastVoice=null;if(j.transcripcion)me.text='🎤 '+j.transcripcion;applyAI(j,j.transcripcion||'');}
+  lastVoice=null;if(j.transcripcion)me.text='🎤 '+j.transcripcion;const lo=!img&&liaLocal(j.transcripcion||'');if(lo){busy=false;liaLocalHaz(lo);return}applyAI(j,j.transcripcion||'');}
  catch(e){typingOff();me.text='🎤 Nota de voz ('+secs+' s)';S.chat.push({id:uid(),from:'lia',ts:Date.now(),retry:e.message!=='codigo',text:e.message==='no-entendi'?'No alcancé a entender bien tu nota de voz. ¿Me la repites un poquito más cerca del celular, o me la escribes? Si quieres, toca Reintentar.':'Ay, no pude escuchar tu nota de voz'+(e.message==='codigo'?' porque tu código de IA no es válido.':'. Toca Reintentar y la vuelvo a enviar, sin grabarla de nuevo.'),extra:errTxt(e).trim()||undefined});}
  busy=false;save();render();speakLast()}
 
@@ -1111,7 +1125,7 @@ requestAnimationFrame(orbLoop);
 let wakeSR=null;
 function activarHolaLia(){if(!SRc()){toast('Este navegador no permite "Hola Lía". Prueba con Chrome.');return}S.wake=true;save();toast('Listo: di "Hola Lía" cuando quieras');try{wakeTick()}catch(e){}if(tourI<0)render();else{const b=document.querySelector('.tcard .tw');if(b)b.remove()}}
 function wakeStop(){const g=wakeSR;wakeSR=null;if(g){g.onend=null;try{g.abort()}catch(e){}}}
-function wakeOk(){return S&&S.wake&&SRc()&&!tourSnap&&!document.hidden&&!rec&&!busy&&!document.body.classList.contains('lia-talk')&&!($('#dlg')||{}).open}
+function wakeOk(){return S&&S.wake&&SRc()&&!tourSnap&&!document.hidden&&!rec&&!busy&&!($('#dlg')||{}).open}
 let wakeWait=0,talkStuck=0;
 // Si la marca de "Lía está hablando" quedó pegada sin que nada suene, la quitamos (si no, Hola Lía no vuelve a escuchar)
 function talkCheck(){if(!document.body.classList.contains('lia-talk')){talkStuck=0;return}let sonando=!!vozSrc||!!esperaA;try{sonando=sonando||speechSynthesis.speaking}catch(e){}try{const ta=typeof tourHabla==='function'&&tourHabla.a;if(ta&&!ta.paused&&!ta.ended)sonando=true}catch(e){}
@@ -1120,11 +1134,13 @@ function wakeTick(){try{talkCheck()}catch(e){}
  // escucha vieja o trabada: la reiniciamos (el navegador a veces la deja muda sin avisar)
  if(wakeSR&&!rec){const g=wakeSR,now=Date.now();if((!g.on&&now-g.t0>8000)||(now-g.t0>55000&&now-(g.ev||0)>3000)){wakeStop();return}}
  if(Date.now()<wakeWait)return;
- if(!wakeOk()){if(wakeSR&&(tourSnap||rec||busy||document.hidden||document.body.classList.contains('lia-talk')))wakeStop();return}if(wakeSR)return;
+ if(!wakeOk()){if(wakeSR&&(tourSnap||rec||busy||document.hidden))wakeStop();return}if(wakeSR)return;
  const g=new (SRc())();wakeSR=g;g.t0=Date.now();g.lang='es-BO';g.continuous=true;g.interimResults=true;
  g.onstart=g.onaudiostart=()=>{g.on=true};g.onsoundstart=g.onspeechstart=()=>{g.ev=Date.now()};
  g.onresult=ev=>{g.ev=Date.now();let t='';for(let i=ev.resultIndex;i<ev.results.length;i++)t+=' '+ev.results[i][0].transcript;
-  if(/\b(hola|ola|oye|hey)\s*,?\s*(l[ií]a|lea|leah|lilia|l[ií]ah)\b/i.test(norm(t)))wakeHit()};
+  const nt=norm(t),habla=document.body.classList.contains('lia-talk');
+  if(/\b(hola|ola|oye|hey)\s*,?\s*(l[ií]a|lea|leah|lilia|l[ií]ah)\b/i.test(nt)){if(habla)liaCalla();wakeHit()}
+  else if(habla&&CALLA_RE.test(nt)){liaCalla();wakeStop();toast('Listo, me callo 🤫')}};
  g.onerror=ev=>{if(ev.error==='not-allowed'||ev.error==='service-not-allowed'){S.wake=false;save();toast('Sin permiso de micrófono para "Hola Lía"')}else if(ev.error!=='no-speech'&&ev.error!=='aborted')wakeWait=Date.now()+3000};
  g.onend=()=>{if(wakeSR===g)wakeSR=null};
  try{g.start()}catch(e){wakeSR=null}}
