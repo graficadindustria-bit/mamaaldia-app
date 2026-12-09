@@ -792,16 +792,16 @@ function menuDay(ds){if(!S.menu||!comeSolidos())return null;const w=fromYmd(S.me
 /* ====================== recordatorios ====================== */
 function dueAlerts(){const now=Date.now();const res=[];
  for(const m of S.meds){if(!medActive(m))continue;const nx=medNext(m);if(nx<=now+5*60000)res.push({say:avMed(m,nx).s,id:'med:'+m.id+':'+nx,kind:'med',ref:m.id,title:'Hora de '+m.name+(m.dose?' · '+m.dose:''),sub:nx<now-5*60000?'Tocaba '+rel(nx):'Ahora',ts:nx})}
- const ds=ymd(new Date());for(const e of eventsOn(ds)){if(!e.time)continue;const t=at(ds,e.time).getTime();const r=t-(e.remind||30)*60000;if(now>=r&&now<t+30*60000)res.push({say:avEv(e).s,id:'ev:'+e.id+':'+ds,kind:'ev',title:e.title,sub:(t>now?'Empieza '+rel(t):'Empezó '+rel(t))+' · '+e.time,ts:t})}
+ const ds=ymd(new Date());for(const e of eventsOn(ds)){if(!e.time)continue;const t=at(ds,e.time).getTime();const r=t-(e.remind||30)*60000;if(now>=r&&now<t+30*60000)res.push({say:avEv(e).s,id:'ev:'+e.id+':'+ds,kind:'ev',salud:e.cat==='salud',title:e.title,sub:(t>now?'Empieza '+rel(t):'Empezó '+rel(t))+' · '+e.time,ts:t})}
  for(const it of S.items){const l=itemLeft(it);if(l<=3)res.push({id:'it:'+it.id+':'+it.last,kind:'item',ref:it.id,title:'Se está acabando: '+it.name,sub:l<=0?'Ya debería haberse acabado':'Quedan unos '+l+' día'+(l===1?'':'s'),ts:Date.now()})}
  const lim2=ymd(addDays(new Date(),2));for(const b of S.bills)if(b.due<=lim2)res.push({id:'bill:'+b.id+':'+b.due,kind:'bill',ref:b.id,title:'Pagar '+b.name+' · '+bs(b.amount),sub:cap(billDueTxt(b)),ts:fromYmd(b.due).getTime()});
  for(const t of S.tasks){if(t.done||!t.due)continue;if(t.due<=now&&t.due>now-12*36e5)res.push({say:avTask(t).s,id:'tk:'+t.id,kind:'task',ref:t.id,title:t.text,sub:'Pendiente para '+hm(new Date(t.due)),ts:t.due})}
  return res.filter(a=>!S.notified['x'+a.id]);}
 async function tick(){if(!S||!S.profile.mom||tourSnap)return;const al=dueAlerts();let changed=false;
- let say=[];for(const a of al){if(!S.notified[a.id]){S.notified[a.id]=1;changed=true;notify('Mamá al Día',a.title+' · '+a.sub,a.id);if(a.say)say.push(a.say)}}
+ let say=[];for(const a of al){if(!S.notified[a.id]){S.notified[a.id]=1;changed=true;notify(({med:'💊 ',ev:a.salud?'🩺 ':'📅 ',task:'📝 ',bill:'💳 ',item:'🛒 '}[a.kind]||'')+a.title,a.sub,a.id,a.say);if(a.say)say.push(a.say)}}
  if(changed&&document.visibilityState==='visible'&&!rec&&!busy){avisoSonido();if(say.length)setTimeout(()=>speak(say.slice(0,3).join(' ')),1100)}
  if(changed){save();if(S.tab==='hoy')render()}}
-async function notify(title,body,tag){try{if(!('Notification' in window)||Notification.permission!=='granted')return;const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)r.showNotification(title,{body,icon:'icon-192-v6.png',badge:'icon-192-v6.png',tag:tag||body,renotify:true,silent:false,requireInteraction:true,vibrate:[300,120,300,120,300]});else new Notification(title,{body,icon:'icon-192-v6.png',silent:false})}catch(e){}}
+async function notify(title,body,tag,say){try{if(!('Notification' in window)||Notification.permission!=='granted')return;const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)r.showNotification(title,{body,icon:'icon-192-v6.png',badge:'badge-96.png',tag:tag||body,data:{s:say||''},actions:[{action:'oir',title:'🔊 Escuchar'},{action:'listo',title:'✓ Listo'}],renotify:true,silent:false,requireInteraction:true,vibrate:[300,120,300,120,300]});else new Notification(title,{body,icon:'icon-192-v6.png',silent:false})}catch(e){}}
 function dismissAlert(id){S.notified['x'+id]=1;save();render()}
 function giveDose(mid,aid){const m=S.meds.find(x=>x.id===mid);if(!m)return;m.given.push(Date.now());S.health.push({id:uid(),kid:kidOf(m),ts:Date.now(),type:'dosis',text:'Dosis de '+m.name+(m.dose?' '+m.dose:'')});if(aid)S.notified['x'+aid]=1;save();render();const nx=medNext(m);toast(nx?'Anotado. Próxima dosis '+hm(new Date(nx)):'Tratamiento terminado')}
 
@@ -1681,12 +1681,12 @@ async function askNotif(force){try{if(!('Notification' in window)){if(force)toas
 function falta(min){return (min===60?'falta ':'faltan ')+leadTxt(min)}
 function leadTxt(min){return min>=60?(min%60?Math.floor(min/60)+' hora'+(min>=120?'s':'')+' y '+(min%60)+' minutos':(min/60)+' hora'+(min>=120?'s':'')):min+' minutos'}
 function avEv(e){const mom=S.profile.mom||'';const min=e.remind||30;const k=e.who==='kid'?kidName(kidOf(e)):'';
- return {t:(mom?mom+', ':'')+falta(min),b:e.title+' · a las '+e.time,s:(mom?mom+', ':'')+falta(min)+' para '+e.title.charAt(0).toLowerCase()+e.title.slice(1)+(k&&!norm(e.title).includes(norm(k))?', con '+k:'')+'.'}}
-function avEvNow(e){const mom=S.profile.mom||'';const k=e.who==='kid'?kidName(kidOf(e)):'';return {t:(mom?mom+', ':'')+'es la hora',b:e.title+' · '+e.time,s:(mom?mom+', ':'')+'ya es hora: '+e.title.charAt(0).toLowerCase()+e.title.slice(1)+(k&&!norm(e.title).includes(norm(k))?', con '+k:'')+'. No lo olvides.'}}
+ return {t:(e.cat==='salud'?'🩺 ':'📅 ')+(mom?mom+', ':'')+falta(min),b:e.title+' · a las '+e.time,s:(mom?mom+', ':'')+falta(min)+' para '+e.title.charAt(0).toLowerCase()+e.title.slice(1)+(k&&!norm(e.title).includes(norm(k))?', con '+k:'')+'.'}}
+function avEvNow(e){const mom=S.profile.mom||'';const k=e.who==='kid'?kidName(kidOf(e)):'';return {t:(e.cat==='salud'?'🩺 ':'⏰ ')+(mom?mom+', ':'')+'es la hora',b:e.title+' · '+e.time,s:(mom?mom+', ':'')+'ya es hora: '+e.title.charAt(0).toLowerCase()+e.title.slice(1)+(k&&!norm(e.title).includes(norm(k))?', con '+k:'')+'. No lo olvides.'}}
 function avMed(m,nx){const mom=S.profile.mom||'';const k=kidName(kidOf(m));
- return {t:(mom?mom+', ':'')+'hora del '+m.name,b:(m.dose?m.dose+' · ':'')+(k?'para '+k+' · ':'')+'dosis de las '+hm(new Date(nx)),s:(mom?mom+', ':'')+'es hora de darle '+m.name+(m.dose?', '+m.dose:'')+(k?', a '+k:'')+'.'}}
-function avTask(t){const mom=S.profile.mom||'';return {t:(mom?mom+', ':'')+'recuerda',b:t.text,s:(mom?mom+', ':'')+'te recuerdo: '+t.text+'.'}}
-function avBill(b){const mom=S.profile.mom||'';return {t:(mom?mom+', ':'')+'mañana toca pagar',b:b.name+' · '+bs(b.amount),s:(mom?mom+', ':'')+'mañana toca pagar '+b.name+', '+bs(b.amount)+'.'}}
+ return {t:'💊 '+(mom?mom+', ':'')+'hora del '+m.name,b:(m.dose?m.dose+' · ':'')+(k?'para '+k+' · ':'')+'dosis de las '+hm(new Date(nx)),s:(mom?mom+', ':'')+'es hora de darle '+m.name+(m.dose?', '+m.dose:'')+(k?', a '+k:'')+'.'}}
+function avTask(t){const mom=S.profile.mom||'';return {t:'📝 '+(mom?mom+', ':'')+'recuerda',b:t.text,s:(mom?mom+', ':'')+'te recuerdo: '+t.text+'.'}}
+function avBill(b){const mom=S.profile.mom||'';return {t:'💳 '+(mom?mom+', ':'')+'mañana toca pagar',b:b.name+' · '+bs(b.amount),s:(mom?mom+', ':'')+'mañana toca pagar '+b.name+', '+bs(b.amount)+'.'}}
 function futureAlerts(){const now=Date.now(),out=[];const lim=now+8*864e5;
  for(let d=0;d<8;d++){const ds=ymd(addDays(new Date(),d));for(const e of eventsOn(ds)){if(!e.time)continue;const t=at(ds,e.time).getTime();const r=t-(e.remind||30)*60000;if(t<now-60000)continue;
   if(r>now-60000)out.push(Object.assign({id:'ev:'+e.id+':'+ds,at:r},avEv(e)));out.push(Object.assign({id:'evh:'+e.id+':'+ds,at:t},avEvNow(e)))}}
