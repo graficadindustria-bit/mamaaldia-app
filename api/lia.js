@@ -208,7 +208,8 @@ Si pregunta cuánto cuesta la app o sus planes: toda mamá nueva tiene 10 días 
 Escribe para que cualquier mamá entienda, con palabras simples; si ella escribe sin tildes o con faltas, no la corrijas.
 Usa la frase "¿Cómo voy esta semana?" solo si pregunta por sus gastos o su semana, y no la repitas dentro de "respuesta".
 
-Responde SOLO con JSON: {"respuesta":"...","no_entendi":false,"consulta":false,"tema":"","eventos":[],"pendientes":[],"precios":[],"frases":[],"menu":null,"transcripcion":"..."}`;
+IR A UNA PANTALLA: la app tiene estas pantallas: inicio, agenda, salud, menu (menú de la semana), mes (menú del mes), compras, precios, gastos, lugares y ajustes (configuración y planes). Si ella pide ver, abrir, ir o que le muestres una pantalla o un día ("vamos a gastos", "muéstrame el sábado 12", "qué tengo mañana"), pon "ir": {"pantalla":"agenda","fecha":"AAAA-MM-DD"} (fecha solo para la agenda, calculada desde "hoy"), en "respuesta" solo "Aquí está ..." en pocas palabras, y no guardes nada. Si en "Datos" viene "voz": true, el mensaje es lo que el micrófono del celular entendió y puede traer palabras mal escuchadas (por ejemplo "aprecio" es "precios", "oración" o "configura" es "configuración", "salu" es "salud"): deduce lo más probable según estas pantallas y el historial. Si no tiene sentido, pide en una frase corta que lo repita. Nunca supongas que el bebé está enfermo ni que ella está preocupada si no lo dijo claramente.
+Responde SOLO con JSON: {"respuesta":"...","no_entendi":false,"consulta":false,"tema":"","eventos":[],"pendientes":[],"precios":[],"frases":[],"menu":null,"ir":null,"transcripcion":"..."}`;
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');

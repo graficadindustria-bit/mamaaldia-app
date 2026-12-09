@@ -957,7 +957,7 @@ async function checkCode(c){try{const r=await fetch('/api/lia',{method:'POST',he
  if(r.status===401){const e=await r.json().catch(()=>({}));setCode('');if(e.error==='vencido'){setPlan({tipo:'vencido',prueba:!!e.prueba,vence:e.vence||''});toast(e.prueba?'Esa prueba ya terminó':'Ese código Pro ya venció')}else toast('Ese código no es válido');render();return}
  const j=await r.json();setPlan({tipo:j.tipo,vence:j.vence||'',revisado:ymd(new Date()),agotada:''});toast(j.ia?'✨ Lía con IA activada':'Código guardado. La IA se activa en cuanto esté lista en el servidor');render()}catch(e){}}
 function liaCtx(){const now=new Date();
- return {hoy:now.toLocaleDateString('es-BO',{weekday:'long',day:'numeric',month:'long',year:'numeric'}),hora:hm(now),mama:S.profile.mom,rol:S.profile.rol||'',
+ return {voz:!!(typeof vz!=='undefined'&&vz.abierto),hoy:now.toLocaleDateString('es-BO',{weekday:'long',day:'numeric',month:'long',year:'numeric'}),hora:hm(now),mama:S.profile.mom,rol:S.profile.rol||'',
   peque:{nombre:S.profile.kid||'',edad:S.profile.birth?ageText():'',condicion:S.profile.cond||''},hijos:kids().map(k=>({nombre:k.name,edad:k.birth?ageTextOf(k.birth):'',condicion:k.cond||''})),ciudad:S.profile.city||'',
   contexto:{tiendas_guardadas:[...new Set((S.priceLog||[]).map(x=>x.store).filter(Boolean))].slice(0,15),medicamentos_activos:S.meds.filter(medActive).map(m=>m.name+(m.dose?' '+m.dose:'')+' cada '+m.every+' h'),pagos_fijos:S.bills.map(b=>b.name+' Bs '+b.amount),productos:S.items.map(i=>i.name),no_le_gusta:S.profile.dislikes||[],alergias:S.profile.allergies||[]},
   trato:(S.usted||(S.usted=S.chat.slice(-4).some(m=>m.from==='me'&&/\busted\b/i.test(m.text||'')&&/(trat|habl|dir[ií]j|diga)/i.test(m.text||''))))?'usted':'tu',
@@ -986,6 +986,8 @@ function aiActions(j){const out=[];const now=new Date();const DN=['domingo','lun
   out.push({kind:'tasks',obj:o,label:'Pendiente',detail:o.text+(due?' · '+fmtDate(new Date(due))+(t.hora?' a las '+hhmm(t.hora):''):''),cls:'c-tarea'})}
  return out}
 function applyAI(j,fallbackText){
+ try{const ir=j.ir;const P={inicio:['hoy',''],agenda:['agenda',''],salud:['salud',''],menu:['comidas','menu'],mes:['comidas','mes'],compras:['comidas','compras'],precios:['comidas','precios'],gastos:['comidas','gastos'],lugares:['comidas','lugares']};const k=ir&&norm(String(ir.pantalla||''));
+  if(k&&(P[k]||k==='ajustes')){const t=(j.respuesta||'').trim()||'Aquí está.';S.chat.push({id:uid(),from:'lia',ts:Date.now(),text:t});if(k==='ajustes'){save();setTimeout(()=>{if(typeof vz!=='undefined'&&vz.abierto)vozCerrar();openSettings()},300)}else{S.tab=P[k][0];if(P[k][1])foodSeg=P[k][1];if(k==='agenda'&&/^\d{4}-\d{2}-\d{2}$/.test(ir.fecha||''))selDay=ir.fecha;save();window.scrollTo(0,0)}return t}}catch(e){}
  const mid=menuDeIA(j);if(mid){S.menuPend=null;S.chat.push({id:uid(),from:'lia',ts:Date.now(),text:(j.respuesta||'').trim()||'Listo, te armé el menú. Lo ves aquí abajo y en Menú.',menu:mid});save();return j.respuesta||''}
  const fr=(j.frases||[]).map(x=>x.trim()).filter(Boolean);const lead=(j.respuesta||'').trim();const pre=aiActions(j);S.priceLog=S.priceLog||[];
  if(fr.length||pre.length)liaReply(fr.join('\n'),lead||null,pre);
@@ -1004,16 +1006,25 @@ function fmt(t){return esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^\s
 // Órdenes cortas que Lía entiende sola, sin IA: callarse ("cancela", "basta") y llevarte a una pantalla ("muéstrame el menú")
 function liaCalla(){vozSeq++;try{if(vozSrc)vozSrc.stop()}catch(e){}vozSrc=null;try{speechSynthesis.cancel()}catch(e){}try{if(esperaA){esperaA.onended=esperaA.onerror=null;esperaA.pause();esperaA=null}}catch(e){}document.body.classList.remove('lia-talk')}
 const CALLA_RE=/\b(cancela\w*|basta|silencio|callate|calla|detente|stop|para(le)? ya|ya para|deja de hablar)\b/;
-const LUGARES_NAV=[[/\b(lugares?|sitios?)\b/,'comidas','lugares','los lugares'],[/\bgastos?\b/,'comidas','gastos','tus gastos'],[/\bprecios?\b/,'comidas','precios','tus precios'],[/\b(lista de )?compras?\b/,'comidas','compras','tu lista de compras'],[/\b(mes|mensual)\b/,'comidas','mes','el menú del mes'],[/\b(menu|comida|comidas)\b/,'comidas','menu','tu menú'],[/\b(agenda|citas|calendario)\b/,'agenda','','tu agenda'],[/\b(salud|remedios?|medicamentos?)\b/,'salud','','la salud'],[/\b(inicio|hoy)\b/,'hoy','','el inicio'],[/\b(ajustes|configuracion|planes?)\b/,'ajustes','','Ajustes']];
+const LUGARES_NAV=[[/\b(lugares?|sitios?)\b/,'comidas','lugares','los lugares'],[/\bgastos?\b/,'comidas','gastos','tus gastos'],[/\b(precios?|aprecios?)\b/,'comidas','precios','tus precios'],[/\b(lista de )?compras?\b/,'comidas','compras','tu lista de compras'],[/\b(mes|mensual)\b/,'comidas','mes','el menú del mes'],[/\b(menu|comida|comidas)\b/,'comidas','menu','tu menú'],[/\b(agenda|citas|calendario)\b/,'agenda','','tu agenda'],[/\b(salud|remedios?|medicamentos?)\b/,'salud','','la salud'],[/\b(inicio|hoy)\b/,'hoy','','el inicio'],[/\b(ajustes?|configuracion|configurar|planes?)\b/,'ajustes','','Ajustes']];
 function liaLocal(v){const ps=String(v||'').split(/[.?!¿¡;]+|\s+y\s+(?=(?:vamos|ve|ir|abre|muestra|llevame|podemos|quiero)\b)/i).map(x=>x.trim()).filter(Boolean);if(ps.length>1){for(let i=ps.length-1;i>=0;i--){const o=liaLocal1(ps[i]);if(o)return o}return liaLocal1(v)}return liaLocal1(v)}
 function liaLocal1(v){let n=norm(v).replace(/[¿?¡!.,;:]/g,' ').replace(/\s+/g,' ').trim();n=n.replace(/^(hola|ola|oye|hey)\s+(lia|lea|leah)\s*/,'').replace(/^(lia|por favor|porfa)\s+/,'').trim();
  if(!n)return null;const pal=n.split(' ').length;
  if(pal<=6&&(CALLA_RE.test(n)||/^(no\s+)?(para|alto|ya|nada|olvidalo|dejalo|no importa)(\s+(por favor|porfa))?$/.test(n)))return {calla:true};
  if(pal<=8&&/\b(muestra(me)?|mostrar|abre|abrir|abreme|ve|vete|vamos|ir|ire|llevame|lleva|ensena(me)?|ver|quiero ver|pasa(me)?|anda|entra|entrar|yendo|podemos ir|quiero ir)\b/.test(n)&&!/\b(arma|armame|haz|hazme|crea|creame|prepara|preparame|dame|planifica|organiza|dias|semana entera|nuevo)\b/.test(n)){
   for(const [re,tab,seg,txt] of LUGARES_NAV)if(re.test(n))return {tab,seg,txt}}
+ {const d=liaDia(n,pal);if(d)return d}
+ if(pal<=6&&/^(vamos|ve|ir|anda|llevame|podemos ir|quiero ir)\s+(a|al|a la)\b/.test(n))return {nada:true};
  return null}
+// «muéstrame el sábado 12», «qué tengo mañana»: abre la Agenda en ese día
+function liaDia(n,pal){if(pal>10||!/\b(muestra(me)?|mostrar|ver|ve|vamos|abre|abreme|pon(me)?|ensena(me)?|llevame|quiero ver|que tengo|que hay|el dia|anda|ir)\b/.test(n))return null;
+ if(/\b(anota(me)?|agenda(me)?r?|recuerda(me)?|cita con|tengo cita|tengo que|apunta)\b/.test(n))return null;
+ if(!/\b(lunes|martes|miercoles|jueves|viernes|sabado|domingo|manana|pasado manana|dia \d{1,2}|el \d{1,2}|\d{1,2} de (enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre))\b/.test(n))return null;
+ let d=null;try{d=parseDate(n.replace(/\bdia (\d)/,'el $1')).date}catch(e){}if(!d)return null;
+ return {tab:'agenda',seg:'',day:ymd(d),txt:'el '+fmtDate(d)}}
 function liaLocalHaz(o){liaCalla();if(o.calla){S.chat.push({id:uid(),from:'lia',ts:Date.now(),text:'Listo, me callo 🤫 Dime "Hola Lía" cuando me necesites.'});save();render();return}
- const t='Aquí está '+o.txt+'.';S.chat.push({id:uid(),from:'lia',ts:Date.now(),text:t});
+ if(o.nada){const t='No entendí a dónde. Puedo llevarte a Inicio, Agenda, Salud, Menú, Mes, Compras, Precios, Gastos, Lugares o Ajustes.';S.chat.push({id:uid(),from:'lia',ts:Date.now(),text:t});save();render();speak(t);return}
+ if(o.day)selDay=o.day;const t='Aquí está '+o.txt+'.';S.chat.push({id:uid(),from:'lia',ts:Date.now(),text:t});
  if(o.tab==='ajustes'){save();render();openSettings()}else{if(o.seg)foodSeg=o.seg;S.tab=o.tab;save();window.scrollTo(0,0);render()}speak(t)}
 /* ---- Conversación por voz con Lía (igual que Hilo al Día): escucha con paciencia, responde hablando y vuelve a escuchar ---- */
 const IPHONE=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -1057,7 +1068,8 @@ async function vozProcesar(t){clearTimeout(vz.reloj);vozParar();$('#vzSaid').tex
  if(n.split(' ').length<=5&&/^(gracias|muchas gracias|eso es todo|eso seria todo|nada mas|chau|chao|adios|hasta luego|hasta manana|buenas noches)\b/.test(n)){vozDecir('Con gusto. Aquí estoy cuando me necesites.',vozCerrar);return}
  const lo=liaLocal(t);
  if(lo&&lo.calla){vozCerrar();return}
- if(lo){if(lo.tab==='ajustes'){vozCerrar();openSettings();return}if(lo.seg)foodSeg=lo.seg;S.tab=lo.tab;save();window.scrollTo(0,0);render();vozDecir('Aquí está '+lo.txt+'.',vozEscuchar);return}
+ if(lo&&lo.nada){vozDecir('No entendí a dónde. Puedo llevarte a Inicio, Agenda, Salud, Menú, Mes, Compras, Precios, Gastos, Lugares o Ajustes.',vozEscuchar);return}
+ if(lo){if(lo.tab==='ajustes'){vozCerrar();openSettings();return}if(lo.day)selDay=lo.day;if(lo.seg)foodSeg=lo.seg;S.tab=lo.tab;save();window.scrollTo(0,0);render();vozDecir('Aquí está '+lo.txt+'.',vozEscuchar);return}
  const antes=S.chat.length;await talk(t,{voz:true});if(!vz.abierto)return;
  const m=S.chat.slice(antes).reverse().find(x=>x.from==='lia'&&!x.typing);
  let dt=m?m.text:'Perdona, ¿me lo repites con otras palabras?';
