@@ -653,7 +653,7 @@ function organize(text,now=new Date()){
    if(!med&&dm){const w=/([a-zñ]{5,})\s+$/.exec(n.slice(0,dm.index));if(w&&!/^(darle|tomar|toma|dale|ponle|dosis|cada|sobre|tiene)$/.test(w[1]))nm=cap(w[1])}
    const dose=dm?dm[1].replace('.',',')+' '+dm[2].replace(/^cucharadit\w*/,'cucharadita'):'';
    const dd=/\b(?:por|durante)\s+(\d{1,2})\s+dias\b/.exec(n);let days=dd?+dd[1]:/una semana/.test(n)?7:/diez dias/.test(n)?10:null;
-   if(/\b(le di|ya le di|le dimos|tomo)\b/.test(n)&&!every&&!days){nm=nm.replace(/^(vitamina )(\w)$/i,(x,a,b)=>a+b.toUpperCase());const tx='Le di '+nm.charAt(0).toLowerCase()+nm.slice(1)+(dose?' '+dose:'');
+   if(!every&&!days){nm=nm.replace(/^(vitamina )(\w)$/i,(x,a,b)=>a+b.toUpperCase());const tx='Le di '+nm.charAt(0).toLowerCase()+nm.slice(1)+(dose?' '+dose:'');
     out.push({kind:'health',obj:{id:uid(),ts:now.getTime(),type:'dosis',text:cap(tx),raw:orig},label:'Salud',detail:cap(tx)+' · anotado en su historial',cls:'c-med'});used=true}
    else{
    const t=parseTime(n.replace(/cada\s+\d+\s*(h|hs|hrs|horas?)/,''));let start=now.getTime();
@@ -986,7 +986,7 @@ function aiActions(j){const out=[];const now=new Date();const DN=['domingo','lun
   out.push({kind:'tasks',obj:o,label:'Pendiente',detail:o.text+(due?' · '+fmtDate(new Date(due))+(t.hora?' a las '+hhmm(t.hora):''):''),cls:'c-tarea'})}
  return out}
 // «ya le di el medicamento»: busca el pendiente, la cita o la dosis de hoy que más se parece y lo marca como hecho
-const HECHO_RE=/\b(ya (le |se lo |se la |lo |la )?(di|dimos|tomo|tomamos|hice|hicimos|fui|fuimos|pague|compre|llame|cumpli|termine)|(le|se lo|se la) (di|dimos)|acabo de (dar|darle|darsela|darselo|pagar|comprar|llamar|hacer)|acabamos de (dar|darle|pagar|ir)|ya esta hecho|listo ya)\b/;
+const HECHO_RE=/\b(ya (le |se lo |se la |lo |la )?(di|dimos|tomo|tomamos|hice|hicimos|fui|fuimos|pague|compre|llame|cumpli|termine)|(le|se lo|se la) (di|dimos|he dado|hemos dado)|(ya esta|ya fue) (dado|dada|tomado|hecho|pagado)|ya se (le )?dio|acabo de (dar|darle|darsela|darselo|pagar|comprar|llamar|hacer)|acabamos de (dar|darle|pagar|ir)|ya esta hecho|listo ya)\b/;
 function marcaHecho(txt){setTimeout(()=>{try{pushSync(false)}catch(e){}},500);const n=norm(txt).replace(/[¿?¡!.,;:]/g,' ');const pal=w=>w.split(/\s+/).filter(x=>x.length>=3&&!/^(darle|dale|para|hora|tiene|tengo|ahora|recien|medicamento|las|los|del|que|con|una|uno|por|mas|ya|hoy|comento|te|di|fui|esta|este|eso|esa)$/.test(x));const ws=new Set(pal(n));const med=/\b(medicament|remedio|jarabe|pastilla|dosis|gotas|antibiotic|paracetamol|ibuprofeno)/.test(n);
  const ds=ymd(new Date()),now=Date.now(),c=[];
  for(const t of S.tasks)if(!t.done&&(!t.due||Math.abs(t.due-now)<16*36e5))c.push({k:'t',o:t,txt:t.text,ts:t.due||now});
@@ -1087,7 +1087,7 @@ function vozNombres(t){try{for(const k of kids()){const nk=norm(k.name||'');if(n
 async function vozProcesar(t){t=vozNombres(t);clearTimeout(vz.reloj);vozParar();$('#vzSaid').textContent='«'+t+'»';$('#vzResp').textContent='';vzEstado('Lía está pensando','piensa');
  const n=norm(t).replace(/[¿?¡!.,;:]/g,' ').replace(/\s+/g,' ').trim().replace(/^(no\s+)?(lia|lea|ok|ya|bueno|listo)\s+/,'');
  if(n.split(' ').length<=5&&/^(gracias|muchas gracias|eso es todo|eso seria todo|nada mas|chau|chao|adios|hasta luego|hasta manana|buenas noches)\b/.test(n)){vozDecir('Con gusto. Aquí estoy cuando me necesites.',vozCerrar);return}
- if(HECHO_RE.test(norm(t))&&n.split(' ').length<=25){const r=marcaHecho(t);if(r){save();render();S.chat.push({id:uid(),from:'me',ts:Date.now(),text:t},{id:uid(),from:'lia',ts:Date.now(),text:'Listo, lo marqué como hecho: '+r+'.'});save();vozDecir('Listo, lo marqué como hecho: '+r+'.',vozEscuchar);return}}
+ if(HECHO_RE.test(norm(t))&&n.split(' ').length<=25){let r=marcaHecho(t);if(!r&&/\b(medicament|remedio|jarabe|pastilla|dosis|gotas|antibiotic)/.test(norm(t))&&!/\bcada\s+\d|\bpor\s+\d+\s+dias|veces al dia/.test(norm(t))){S.health.push({id:uid(),kid:kidFromText(t),ts:Date.now(),type:'dosis',text:'Le di el medicamento'});r='la dosis de ahora, en su historial de Salud'}if(r){save();render();S.chat.push({id:uid(),from:'me',ts:Date.now(),text:t},{id:uid(),from:'lia',ts:Date.now(),text:'Listo, lo marqué como hecho: '+r+'.'});save();vozDecir('Listo, lo marqué como hecho: '+r+'.',vozEscuchar);return}}
  const lo=liaLocal(t);
  if(lo&&lo.calla){vozCerrar();return}
  if(lo&&lo.nada&&(aiCode()||pruebaOk())){}else if(lo&&lo.nada){vozDecir('No entendí a dónde. Puedo llevarte a Inicio, Agenda, Salud, Menú, Mes, Compras, Precios, Gastos, Lugares o Ajustes.',vozEscuchar);return}
