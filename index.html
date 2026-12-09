@@ -294,7 +294,7 @@ let S=null;
 function load(){try{const r=localStorage.getItem(KEY);return r?JSON.parse(r):null}catch(e){return null}}
 function save(){if(tourSnap)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}clearTimeout(save.t);save.t=setTimeout(()=>{try{pushSync()}catch(e){}},700)}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&!tourSnap){clearTimeout(save.t);try{pushSync()}catch(e){}}});
-function blank(){return {v:1,wake:true,defs1:1,profile:{mom:'',kid:'',birth:'',allergies:[],dislikes:[],budget:150,adults:0,city:'Santa Cruz',mbudget:0},events:[],tasks:[],meds:[],health:[],chat:[],menu:null,shopChecked:{},extraShop:[],purchases:[],prices:{},notified:{},notes:[],bills:[],expenses:[],places:[],caps:{},items:[],priceLog:[],kids:null,tab:'hoy'}}
+function blank(){return {v:1,wake:true,defs1:1,profile:{mom:'',kid:'',birth:'',allergies:[],dislikes:[],budget:150,adults:0,city:'',mbudget:0},events:[],tasks:[],meds:[],health:[],chat:[],menu:null,shopChecked:{},extraShop:[],purchases:[],prices:{},notified:{},notes:[],bills:[],expenses:[],places:[],caps:{},items:[],priceLog:[],kids:null,tab:'hoy'}}
 
 /* Catálogo con precios estimados (Santa Cruz, Bs). Editables desde Compras. */
 const CAT={
@@ -302,7 +302,7 @@ const CAT={
  carne:{n:'Carne de res',u:'kg',p:60,s:'Carnes',st:.25},
  molida:{n:'Carne molida',u:'kg',p:55,s:'Carnes',st:.25},
  higado:{n:'Hígado de res',u:'kg',p:35,s:'Carnes',st:.25},
- pescado:{n:'Pescado (surubí o sábalo)',u:'kg',p:45,s:'Carnes',st:.25},
+ pescado:{n:'Pescado',u:'kg',p:45,s:'Carnes',st:.25},
  huevo:{n:'Huevos',u:'u',p:1,s:'Lácteos y huevos',st:1},
  leche:{n:'Leche',u:'L',p:7,s:'Lácteos y huevos',st:1},
  yogur:{n:'Yogur natural',u:'L',p:14,s:'Lácteos y huevos',st:1},
@@ -348,7 +348,7 @@ const REC=[
  {id:'quinualeche',min:12,n:'Quinua con leche y manzana',k:'d',i:{quinua:.04,leche:.2,manzana:.5},al:['leche']},
  {id:'panqueques',n:'Panqueques de banana y avena',k:'d',i:{banana:1,huevo:1,avena:.03},al:['huevo']},
  {id:'yogurpapaya',n:'Yogur con papaya y avena',k:'d',i:{yogur:.15,papaya:.15,avena:.02},al:['leche']},
- {id:'cunape',min:12,n:'Cuñapé con leche',k:'d',i:{almidon:.05,queso:.04,leche:.2,huevo:.3},al:['leche','huevo']},
+ {id:'cunape',min:12,n:'Pancitos de queso con leche',k:'d',i:{almidon:.05,queso:.04,leche:.2,huevo:.3},al:['leche','huevo']},
  {id:'s_banana',n:'Banana en rodajas',k:'s',i:{banana:1}},
  {id:'s_papaya',n:'Papaya en cubitos',k:'s',i:{papaya:.15}},
  {id:'s_mandarina',min:12,n:'Mandarina en gajos (sin semillas)',k:'s',i:{mandarina:1}},
@@ -358,9 +358,9 @@ const REC=[
  {id:'s_huevo',n:'Huevo duro en trocitos',k:'s',i:{huevo:1},al:['huevo']},
  {id:'s_galleta',n:'Galletitas caseras de avena y banana',k:'s',i:{avena:.03,banana:.5}},
  {id:'s_zanahoria',n:'Bastones de zanahoria cocida con queso',k:'s',i:{zanahoria:.06,queso:.02},al:['leche']},
- {id:'majadito',n:'Majadito de pollo con plátano',k:'a',i:{arroz:.08,pollo:.1,tomate:.05,cebolla:.03,platano:.5}},
- {id:'locro',n:'Locro de pollo con zapallo',k:'a',i:{arroz:.06,pollo:.1,papa:.1,zapallo:.06,cebolla:.03}},
- {id:'mani',n:'Sopa de maní suave',k:'a',i:{mani:.03,papa:.1,fideo:.02,carne:.07,arveja:.03},al:['mani','gluten']},
+ {id:'majadito',n:'Arroz con pollo y plátano',k:'a',i:{arroz:.08,pollo:.1,tomate:.05,cebolla:.03,platano:.5}},
+ {id:'locro',n:'Sopa espesa de pollo con zapallo',k:'a',i:{arroz:.06,pollo:.1,papa:.1,zapallo:.06,cebolla:.03}},
+ {id:'mani',n:'Crema suave de maní',k:'a',i:{mani:.03,papa:.1,fideo:.02,carne:.07,arveja:.03},al:['mani','gluten']},
  {id:'lentejas',n:'Lentejas con arroz y zanahoria',k:'a',i:{lentejas:.06,arroz:.06,zanahoria:.05,cebolla:.03}},
  {id:'pescado',n:'Pescado al horno con yuca',k:'a',i:{pescado:.12,yuca:.15,tomate:.05},al:['pescado']},
  {id:'albondigas',n:'Albóndigas con puré de papa',k:'a',i:{molida:.1,papa:.15,leche:.05,huevo:.5},al:['huevo','leche']},
@@ -381,15 +381,15 @@ const REC=[
 REC.push(
  {id:'tostada_palta',n:'Tostada integral con palta, huevo y naranja',k:'d',i:{pan:1,palta:.2,huevo:1,naranja:1},al:['huevo','gluten'],min:24},
  {id:'batido',n:'Batido de leche con banana y avena (sin azúcar)',k:'d',i:{leche:.25,banana:1,avena:.03},al:['leche'],min:12},
- {id:'arepa_choclo',n:'Humintita de choclo con queso y fruta',k:'d',i:{choclo:1,queso:.03,papaya:.1},al:['leche'],min:12},
- {id:'mote_quinua',n:'Pito de quinua con leche y manzana',k:'d',i:{quinua:.04,leche:.2,manzana:.5},al:['leche'],min:12},
+ {id:'arepa_choclo',n:'Pastel de choclo con queso y fruta',k:'d',i:{choclo:1,queso:.03,papaya:.1},al:['leche'],min:12},
+ {id:'mote_quinua',n:'Harina de quinua tostada con leche y manzana',k:'d',i:{quinua:.04,leche:.2,manzana:.5},al:['leche'],min:12},
  {id:'s_pina',n:'Piña en cubitos',k:'s',i:{pina:.12},min:12},
  {id:'s_naranja',n:'Naranja en gajos',k:'s',i:{naranja:1},min:12},
  {id:'s_pepino',n:'Pepino y zanahoria en bastones con yogur',k:'s',i:{pepino:.3,zanahoria:.05,yogur:.05},al:['leche'],min:36},
  {id:'s_mani',n:'Maní tostado sin sal (un puñado)',k:'s',i:{mani:.02},al:['mani'],min:60},
  {id:'frejol',n:'Frejol con arroz, carne y ensalada de tomate',k:'a',i:{frejol:.05,arroz:.06,carne:.07,tomate:.08,cebolla:.02},min:24},
  {id:'pollo_horno',n:'Pollo al horno con papa, zanahoria y ensalada',k:'a',i:{pollo:.12,papa:.15,zanahoria:.06,lechuga:.15},min:24},
- {id:'saice',n:'Saice suave con arroz y papa',k:'a',i:{molida:.09,arroz:.06,papa:.1,arveja:.03,zanahoria:.04,cebolla:.03},min:18},
+ {id:'saice',n:'Guiso de carne molida con arroz y papa',k:'a',i:{molida:.09,arroz:.06,papa:.1,arveja:.03,zanahoria:.04,cebolla:.03},min:18},
  {id:'pescado_quinua',n:'Pescado a la plancha con quinua y verduras',k:'a',i:{pescado:.12,quinua:.05,zapallo:.06,brocoli:.15},al:['pescado'],min:12},
  {id:'keperi_suave',n:'Carne al horno con yuca y ensalada fresca',k:'a',i:{carne:.11,yuca:.15,tomate:.06,pepino:.2},min:36},
  {id:'lentejas_guiso',n:'Guiso de lentejas con zapallo y arroz',k:'a',i:{lentejas:.06,zapallo:.06,arroz:.05,cebolla:.03},min:12},
@@ -1448,20 +1448,19 @@ function vGastos(){
  <div class="sect"><h2>Movimientos</h2><button class="btn sm soft" onclick="expDlg()">+ Gasto</button></div>
  <div class="card">${mv.length?`<ul class="tl">${mv.map(m=>`<li><div class="t" style="width:58px;font-size:12.5px">${new Date(m.ts).toLocaleDateString('es-BO',{day:'numeric',month:'short'})}</div><div class="b"><div class="ttl">${esc(m.text)}</div><span class="tiny muted">${GNAME[m.cat]} · ${esc(m.who)}</span></div><b class="small">${bs(m.amount)}</b></li>`).join('')}</ul>`:'<div class="empty">Aún no hay gastos.</div>'}</div>
  ${vDespensa(true)}`}
-const CITIES=['Santa Cruz','La Paz','Cochabamba','El Alto','Sucre','Tarija','Oruro','Potosí','Trinidad','Cobija'];
 const LTIPO={parque:['Parques','🌳','parques infantiles y plazas con juegos para niños'],restaurante:['Restaurantes','🍽️','restaurantes familiares con menú infantil y espacio para niños'],especialista:['Terapias','🧩','centros de terapia infantil, fonoaudiología y estimulación temprana'],medico:['Pediatras','🩺','clínicas y consultorios de pediatría'],otro:['Otros','📍','actividades y lugares recreativos para niños']};
 let lugCity=null,lugTipo='parque',comm={},mapsRes={},lugBusy='';
-function vLugares(){lugCity=lugCity||S.profile.city||'Santa Cruz';const ck=lugCity;if(!comm[ck]&&comm[ck]!==null)loadComm(ck);
+function vLugares(){lugCity=lugCity||S.profile.city||'';const ck=lugCity;if(ck&&!comm[ck]&&comm[ck]!==null)loadComm(ck);
  const cl=(comm[ck]||[]).filter(x=>x.tipo===lugTipo);const mk=ck+'|'+lugTipo;const mr=mapsRes[mk];
  const mine=S.places.filter(p=>(p.type||'otro')===lugTipo||(lugTipo==='otro'&&!LTIPO[p.type]));
  const tb=k=>`<button class="${lugTipo===k?'on':''}" onclick="lugTipo='${k}';render()">${LTIPO[k][1]} ${LTIPO[k][0]}</button>`;
  const card=(x,src)=>`<div class="card lug">${x.foto?`<img class="lfoto" loading="lazy" src="/api/lugares?foto=${esc(x.id)}" alt="Foto de ${esc(x.nombre)}">`:''}<div class="lb"><b>${esc(x.nombre)}</b>
   <div class="small muted">${esc([x.zona,x.edad?'Edad: '+x.edad:''].filter(Boolean).join(' · '))}</div>${x.nota?`<div class="small" style="margin-top:4px">${esc(x.nota)}</div>`:''}
   ${src==='comm'?`<div class="tiny muted" style="margin-top:4px">Recomendado por ${esc(x.por||'una mamá')} · ${new Date(x.ts).toLocaleDateString('es-BO',{day:'numeric',month:'short'})}</div>`:''}
-  <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><a class="btn sm ghost" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(x.maps||'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(x.nombre+', '+lugCity+', Bolivia'))}">Ver en Maps</a>
+  <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><a class="btn sm ghost" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(x.maps||'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(x.nombre+(lugCity?', '+lugCity:'')))}">Ver en Maps</a>
   ${src==='maps'?`<button class="btn sm soft" onclick='keepPlace(${JSON.stringify(JSON.stringify(x))})'>Guardar</button><button class="btn sm soft" onclick='recoDlg(${JSON.stringify(JSON.stringify(x))})'>Recomendar</button>`:''}
   ${src==='comm'?`<button class="btn sm ghost" onclick="reportPlace('${esc(x.id)}')">Reportar</button>`:''}</div></div></div>`;
- return `<div class="row" style="gap:8px;align-items:center"><span class="small muted">Ciudad</span><select class="inp" style="flex:1" onchange="lugCity=this.value;render()">${CITIES.concat(CITIES.includes(lugCity)?[]:[lugCity]).map(c=>`<option ${c===lugCity?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
+ return `<div class="row" style="gap:8px;align-items:center"><span class="small muted">Ciudad</span><input class="inp" style="flex:1" value="${esc(lugCity)}" placeholder="Escribe tu ciudad" onchange="lugCity=this.value.trim();if(lugCity&&!S.profile.city){S.profile.city=lugCity;save()}render()"></div>
  <div class="seg" style="margin-top:10px">${Object.keys(LTIPO).map(tb).join('')}</div>
  <button class="btn block" onclick="recoDlg()">📸 Recomendar un lugar a las mamás</button>
  <div class="sect"><h2>💛 Recomendados por mamás</h2></div>
@@ -1472,7 +1471,7 @@ function vLugares(){lugCity=lugCity||S.profile.city||'Santa Cruz';const ck=lugCi
  <div class="card">${mine.length?`<ul class="tl">${mine.map(p=>`<li><div class="b"><div class="ttl">${esc(p.name)}</div><div class="small muted">${esc([p.city,p.age,p.note].filter(Boolean).join(' · '))}</div></div><a class="btn sm ghost" style="text-decoration:none;display:grid;place-items:center" target="_blank" rel="noopener" href="${esc(p.maps||'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p.name+' '+(p.city||'')))}">Mapa</a><button class="p" style="border:0;background:transparent;color:var(--sub)" onclick="delPlace('${p.id}')" aria-label="Quitar">✕</button></li>`).join('')}</ul>`:'<div class="empty">Guarda aquí tus favoritos. Son solo para ti.</div>'}</div>
  <div class="tiny muted" style="margin-top:10px;text-align:center">Las recomendaciones de otras mamás son experiencias, no consejo médico. No subas fotos donde se vean caras de niños.</div>`}
 async function loadComm(c){comm[c]=undefined;try{const r=await fetch('/api/lugares?ciudad='+encodeURIComponent(c));const j=await r.json();comm[c]=r.ok?(j.lugares||[]):null}catch(e){comm[c]=null}if(S.tab==='comidas'&&foodSeg==='lugares')render()}
-async function searchMaps(){const mk=lugCity+'|'+lugTipo;lugBusy=mk;render();
+async function searchMaps(){if(!lugCity){toast('Primero escribe tu ciudad');return}const mk=lugCity+'|'+lugTipo;lugBusy=mk;render();
  try{const r=await fetch('/api/lia',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({codigo:aiCode(),modo:'buscar_lugares',ciudad:lugCity,texto:LTIPO[lugTipo][2],edad:kids().map(k=>k.birth?ageTextOf(k.birth):'').filter(Boolean).join(' y ')})});const j=await r.json();mapsRes[mk]=r.ok?(j.lugares||[]):[];if(mapsRes[mk])mapsRes[mk].aprox=!!j.aprox;if(!r.ok)toast('No pude buscar ahora. Inténtalo de nuevo.')}catch(e){mapsRes[mk]=[];toast('Sin conexión')}
  lugBusy='';render()}
 function keepPlace(js){const x=JSON.parse(js);S.places.push({id:uid(),name:x.nombre,type:lugTipo,city:lugCity,age:'',note:[x.zona,x.nota].filter(Boolean).join(' · '),maps:x.maps,ts:Date.now()});save();render();toast('Guardado en Mis lugares')}
@@ -1594,7 +1593,7 @@ function vMenu(){
 function vPrecios(){const L=S.priceLog||[];const by={};for(const x of L)(by[x.key]=by[x.key]||[]).push(x);
  const keys=Object.keys(by).sort((a,b)=>Math.max(...by[b].map(x=>x.ts))-Math.max(...by[a].map(x=>x.ts)));
  const vc={ok:['Económico','c-comida'],normal:['Normal','c-tarea'],caro:['Caro','c-salud'],nuevo:['Primero','c-tarea']};
- return `<div class="note"><b>Planilla de precios.</b> Guarda cuánto pagaste y dónde. Te digo si el precio está económico comparando con tus compras anteriores. También puedes decirle a Lía: "tomate a 8 bs el kilo en La Ramada".</div>
+ return `<div class="note"><b>Planilla de precios.</b> Guarda cuánto pagaste y dónde. Te digo si el precio está económico comparando con tus compras anteriores. También puedes decirle a Lía: "tomate a 8 el kilo en el mercado".</div>
  <button class="btn block" onclick="priceLogDlg()">+ Anotar precio</button>
  ${keys.length?keys.map(k=>{const xs=by[k].sort((a,b)=>b.ts-a.ts);const last=xs[0];const best=xs.reduce((a,b)=>b.price<a.price?b:a);const v=vc[priceAdvice(last).v];
   return `<div class="card"><div class="row between"><b>${esc(prodName(k))}</b><span class="chip ${v[1]}">${v[0]}</span></div>
@@ -1604,7 +1603,7 @@ function vPrecios(){const L=S.priceLog||[];const by={};for(const x of L)(by[x.ke
 function priceLogDlg(){const stores=[...new Set((S.priceLog||[]).map(x=>x.store).filter(Boolean))];
  dlg(`<h3>Anotar precio</h3><label class="f">Producto</label><input class="inp" id="plN" list="plNl" placeholder="Tomate"><datalist id="plNl">${Object.values(CAT).map(c=>`<option value="${esc(c.n.split(' (')[0])}">`).join('')}</datalist>
  <div class="row"><div style="flex:1"><label class="f">Precio (Bs)</label><input class="inp" id="plP" type="number" step="0.1" inputmode="decimal"></div><div style="flex:1"><label class="f">Por</label><select class="inp" id="plU"><option value="kg">Kilo</option><option value="u">Unidad</option><option value="L">Litro</option><option value="lb">Libra</option><option value="doc">Docena</option><option value="paq">Paquete</option></select></div></div>
- <label class="f">Dónde</label><input class="inp" id="plS" list="plSl" placeholder="Mercado Los Pozos, Hipermaxi…"><datalist id="plSl">${stores.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+ <label class="f">Dónde</label><input class="inp" id="plS" list="plSl" placeholder="Mercado, supermercado, tienda…"><datalist id="plSl">${stores.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
  <div class="dlg-act"><button class="btn ghost" onclick="closeDlg()">Cancelar</button><button class="btn" onclick="savePriceLog()">Guardar</button></div>`)}
 function savePriceLog(){const n=$('#plN').value.trim(),p=parseFloat($('#plP').value);if(!n||!p){toast('Escribe el producto y el precio');return}
  const o=mkPrice(n,p,$('#plU').value,$('#plS').value);const ad=priceAdvice(o);S.priceLog=S.priceLog||[];S.priceLog.push(o);applyPrice(o);save();closeDlg();foodSeg='precios';render();toast(ad.t)}
@@ -1761,7 +1760,7 @@ const TOUR=[
  {tab:'comidas',seg:'compras',ver:'Pañales',t:'Se anotó en tu lista de Compras. En el súper vas marcando lo que ya compraste.'},
  {tab:'lia',demo:'Pagué el internet 150 Bs',t:'También tus gastos: pagué el internet, ciento cincuenta bolivianos.'},
  {tab:'comidas',seg:'gastos',ver:'Internet',t:'Quedó en Gastos, en su categoría. Pregúntame «cómo voy esta semana» y te digo cuánto llevas gastado.'},
- {tab:'lia',demo:'Compré pollo a 22 Bs el kilo en el Mutualista',t:'Y los precios del mercado: compré pollo a veintidós bolivianos el kilo en el Mutualista. Lía te dice si es buen precio.'},
+ {tab:'lia',demo:'Compré pollo a 22 Bs el kilo en el mercado',t:'Y los precios del mercado: compré pollo a veintidós el kilo en el mercado. Lía te dice si es buen precio.'},
  {tab:'comidas',seg:'precios',ver:'Pollo',t:'Se guardó en Precios. La próxima vez que anotes el pollo, te digo si está barato o caro comparado con lo que pagaste antes.'},
  {tab:'lia',demo:'Arma el menú de esta semana',t:'Por último, el menú: arma el menú de esta semana. Lía lo hace según la edad de tu peque, sus alergias y lo que no le gusta.'},
  {tab:'comidas',seg:'menu',sel:'main',t:'Aquí está tu menú de la semana, día por día, con su costo y la lista de compras. Si tienes varios hijos, me dices para quién es.'},
@@ -1867,7 +1866,7 @@ function startForm(){$('#root').innerHTML=`<div class="welcome" style="justify-c
  <label class="f">Tu nombre</label><input class="inp" id="fM" placeholder="Andrea">
  <div class="row"><div style="flex:1"><label class="f">Nombre de tu hijo o hija (0 a 18 años)</label><input class="inp" id="fK" placeholder="Sofi"></div><div style="flex:1"><label class="f">Fecha de nacimiento</label><input class="inp" type="date" id="fB"></div></div>
  <div id="fMore"></div><button class="btn ghost sm" style="margin-top:8px" onclick="formKid()">+ Agregar otro hijo o hija</button>
- <label class="f">Ciudad</label><select class="inp" id="fCity">${['Santa Cruz','La Paz','Cochabamba','El Alto','Sucre','Tarija','Oruro','Potosí','Otra'].map(c=>`<option>${c}</option>`).join('')}</select>
+ <label class="f">Ciudad</label><input class="inp" id="fCity" placeholder="Tu ciudad" autocomplete="address-level2">
  <label class="f">Presupuesto de comida por semana (Bs)</label><input class="inp" id="fP" type="number" inputmode="numeric" value="150">
  <label class="f">Adultos que comen el mismo menú</label><select class="inp" id="fA"><option value="0">Ninguno (solo la peque)</option><option>1</option><option>2</option><option>3</option></select>
  <label class="f">Condición o cuidado especial (opcional)</label><textarea class="inp" id="fCond" rows="2" placeholder="Ej.: autismo, síndrome de Down, asma, diabetes, TDAH… escríbelo como quieras"></textarea>
@@ -1877,7 +1876,7 @@ function startForm(){$('#root').innerHTML=`<div class="welcome" style="justify-c
  <button class="btn ghost block" style="margin-top:8px" onclick="render()">Volver</button></div>`}
 function formKid(){const d=document.createElement('div');d.className='row fKid';d.style.marginTop='8px';d.innerHTML='<div style="flex:1"><input class="inp fKn" placeholder="Nombre"></div><div style="flex:1"><input class="inp fKb" type="date"></div><button class="btn sm ghost" aria-label="Quitar" onclick="this.closest(\'.fKid\').remove()">✕</button>';$('#fMore').appendChild(d);d.querySelector('.fKn').focus()}
 function finishForm(){const m=$('#fM').value.trim();if(!m){toast('Escribe tu nombre');return}if(!$('#fOk').checked){toast('Marca la casilla para continuar');return}
- S=blank();Object.assign(S.profile,{mom:cap(m),kid:cap($('#fK').value.trim()),birth:$('#fB').value,budget:+$('#fP').value||150,adults:+$('#fA').value,city:$('#fCity').value,cond:$('#fCond').value.trim(),allergies:[...document.querySelectorAll('.fAl:checked')].map(x=>x.value)});
+ S=blank();Object.assign(S.profile,{mom:cap(m),kid:cap($('#fK').value.trim()),birth:$('#fB').value,budget:+$('#fP').value||150,adults:+$('#fA').value,city:$('#fCity').value.trim(),cond:$('#fCond').value.trim(),allergies:[...document.querySelectorAll('.fAl:checked')].map(x=>x.value)});
  kids();document.querySelectorAll('.fKid').forEach(r=>{const n=cap(r.querySelector('.fKn').value.trim()),b=r.querySelector('.fKb').value;if(n||b)S.kids.push({id:'k'+uid(),name:n,birth:b,cond:''})});makeMenu();S.tab='hoy';S.wake=true;S.voice=true;save();try{askNotif()}catch(e){}render();setTimeout(prueba40,300);setTimeout(()=>{try{localStorage.setItem('md-nov',NOV_V)}catch(e){}if(!tourSnap)tourIni()},1200)}
 function loadDemo(){
  S=blank();const now=new Date();const t=ymd(now);const b=addDays(now,-(3*365+40));
@@ -1894,7 +1893,7 @@ function loadDemo(){
  const ago=(d,h)=>now.getTime()-d*864e5-(h||0)*36e5;
  S.expenses.push({id:uid(),ts:ago(1),amount:42,cat:'transporte',text:'Pasajes de la semana'},{id:uid(),ts:ago(2),amount:85,cat:'higiene',who:'Sofi',text:'Pasta dental y pañitos'},{id:uid(),ts:ago(8),amount:60,cat:'limpieza',text:'Detergente y lavavajilla'},{id:uid(),ts:ago(9),amount:200,cat:'educacion',who:'Sofi',text:'Material para el kínder'},{id:uid(),ts:ago(10),amount:42,cat:'transporte',text:'Pasajes de la semana'});
  S.caps={comida:1200,higiene:400};S.items.push({id:uid(),name:'Crema para piel atópica',days:60,price:330,cat:'higiene',who:'Sofi',last:ymd(addDays(now,-58))},{id:uid(),name:'Pañitos húmedos',days:15,price:50,cat:'higiene',who:'Sofi',last:ymd(addDays(now,-5))},{id:uid(),name:'Protector solar',days:90,price:400,cat:'higiene',who:'Sofi',last:ymd(addDays(now,-30))});
- S.places.push({id:uid(),name:'Parque con juegos para bebés (ejemplo)',type:'parque',city:'Santa Cruz',age:'1 a 3 años',note:'Tiene sombra y arenero'},{id:uid(),name:'Pediatra recomendada por Tribu Materna (ejemplo)',type:'medico',city:'Santa Cruz',note:'Atiende sábados'},{id:uid(),name:'Centro de terapia infantil (ejemplo)',type:'especialista',city:'La Paz',note:'Recomendado para niños dentro del espectro autista'});
+ S.places.push({id:uid(),name:'Parque con juegos para bebés (ejemplo)',type:'parque',city:S.profile.city||'',age:'1 a 3 años',note:'Tiene sombra y arenero'},{id:uid(),name:'Pediatra recomendada por otras mamás (ejemplo)',type:'medico',city:S.profile.city||'',note:'Atiende sábados'},{id:uid(),name:'Centro de terapia infantil (ejemplo)',type:'especialista',city:S.profile.city||'',note:'Recomendado para niños dentro del espectro autista'});
  S.tab='hoy';save();render();toast('Datos de ejemplo cargados')}
 
 /* ====================== instalación ====================== */
