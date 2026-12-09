@@ -174,7 +174,7 @@ Tu trabajo:
    Convierte "mañana", "el viernes", "la otra semana" en fecha exacta "el D de mes" usando "hoy". Horas en formato 24 h "a las HH:MM". Montos como "Bs N".
    Si solo conversa, pregunta algo o pide un consejo, deja "frases" vacío.
 3. Si pide consejo de crianza, conducta, escuela, bullying, emociones, sueño, alimentación, rutinas, juegos o desarrollo (sin síntomas de enfermedad), respóndele tú misma en "respuesta" (hasta 130 palabras): una frase de empatía y luego 3 a 5 ideas concretas en líneas que empiecen con "- ", adaptadas a la edad; si hay señales de riesgo, sugiere hablar con la escuela, la psicóloga o el pediatra. Ahí "consulta" va false.
-   Solo si es de SALUD física (síntomas, fiebre, piel, golpes, enfermedad, medicamentos) o manda una foto de algo que le preocupa, pon "consulta": true y en "tema" resume en una línea qué consulta (por ejemplo "sarpullido rojo en el brazo izquierdo de niña de 3 años"). Otra app preparará la guía completa; tú solo pon en "respuesta" una frase breve y cariñosa.
+   Si solo cuenta que ya dio un medicamento o ya hizo algo, eso NO es consulta ("consulta": false). Solo si es de SALUD física (síntomas, fiebre, piel, golpes, enfermedad, medicamentos) o manda una foto de algo que le preocupa, pon "consulta": true y en "tema" resume en una línea qué consulta (por ejemplo "sarpullido rojo en el brazo izquierdo de niña de 3 años"). Otra app preparará la guía completa; tú solo pon en "respuesta" una frase breve y cariñosa.
    Si manda una foto, descríbela con cuidado en "tema".
 4. Escribir "respuesta": máximo 45 palabras (salvo los consejos del punto 3), cálida y natural, para leerse en voz alta. Si guardaste cosas, confírmalo en una frase sin repetir todo (la app muestra el detalle). Si pregunta algo (ideas de comida, rutinas, juegos, organización), responde con ideas concretas y breves.
 5. Si es nota de voz, pon en "transcripcion" lo que dijo, limpio y sin muletillas.
@@ -479,6 +479,9 @@ module.exports = async (req, res) => {
       frases,
       menu: o.menu && typeof o.menu === 'object' && Array.isArray(o.menu.dias) && o.menu.dias.length ? { para: String(o.menu.para || '').slice(0, 40), desde: String(o.menu.desde || '').slice(0, 10), dias: o.menu.dias.slice(0, 31).map(d => (Array.isArray(d) ? d : [d && d.desayuno, d && (d.media_manana || d.mm), d && d.almuerzo, d && d.merienda, d && d.cena]).slice(0, 5).map(x => String(x || '').slice(0, 90))) } : null,
       transcripcion: String(o.transcripcion || '').slice(0, 4000),
+      ir: o.ir && typeof o.ir === 'object' ? { pantalla: String(o.ir.pantalla || '').slice(0, 20), fecha: String(o.ir.fecha || '').slice(0, 10) } : null,
+      hijos_cambios: lista(o.hijos_cambios).slice(0, 6).map(c => ({ actual: String(c.actual || '').slice(0, 40), nombre: String(c.nombre || '').slice(0, 40), nacimiento: String(c.nacimiento || '').slice(0, 10) })),
+      hechos: Array.isArray(o.hechos) ? o.hechos.filter(x => typeof x === 'string').slice(0, 8).map(x => x.slice(0, 120)) : [],
       restantes, plan: tipo
     });
   } catch (e) { res.status(502).json({ error: 'red', detalle: String(e && e.message).slice(0, 120) }); }

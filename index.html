@@ -781,7 +781,7 @@ function medDosesOn(m,ds){const d0=fromYmd(ds).getTime(),d1=d0+864e5;const res=[
  let nx=medNext(m);if(m.stopped)nx=null;while(nx&&nx<d1&&nx<medEnd(m)){if(nx>=d0)res.push({t:nx,done:false});nx+=m.every*36e5}
  return res.sort((a,b)=>a.t-b.t)}
 function dayItems(ds){const items=[];
- for(const e of eventsOn(ds))items.push({time:e.time,type:'ev',cat:e.cat,title:e.title+(e.end?' (hasta '+e.end+')':''),sub:{salud:'Salud',clase:'Clase',familia:'Familia y amigos',mama:'Para ti'}[e.cat]+(e.who==='kid'&&kidName(kidOf(e))?' · '+kidName(kidOf(e)):''),id:e.id});
+ for(const e of eventsOn(ds))items.push({time:e.time,type:'ev',cat:e.cat,title:e.title+(e.end?' (hasta '+e.end+')':''),done:!!(e.hecho&&e.hecho[ds]),ds,sub:{salud:'Salud',clase:'Clase',familia:'Familia y amigos',mama:'Para ti'}[e.cat]+(e.who==='kid'&&kidName(kidOf(e))?' · '+kidName(kidOf(e)):''),id:e.id});
  for(const m of S.meds)for(const d of medDosesOn(m,ds))items.push({time:hm(new Date(d.t)),type:'med',cat:'med',title:m.name+(m.dose?' · '+m.dose:''),sub:d.done?'Dosis dada':'Dosis'+(m.forKid&&kidName(kidOf(m))?' de '+kidName(kidOf(m)):''),done:d.done,id:m.id,ts:d.t});
  const md=menuDay(ds);if(md)for(const [id,lab,time] of SLOTS){const r=RECBY[md[id]];if(r)items.push({time,type:'meal',cat:'comida',title:r.n,sub:lab})}
  for(const t of S.tasks)if(t.due&&ymd(new Date(t.due))===ds)items.push({time:hm(new Date(t.due)),type:'task',cat:'tarea',title:t.text,sub:'Pendiente',done:t.done,id:t.id});
@@ -792,7 +792,7 @@ function menuDay(ds){if(!S.menu||!comeSolidos())return null;const w=fromYmd(S.me
 /* ====================== recordatorios ====================== */
 function dueAlerts(){const now=Date.now();const res=[];
  for(const m of S.meds){if(!medActive(m))continue;const nx=medNext(m);if(nx<=now+5*60000)res.push({say:avMed(m,nx).s,id:'med:'+m.id+':'+nx,kind:'med',ref:m.id,title:'Hora de '+m.name+(m.dose?' · '+m.dose:''),sub:nx<now-5*60000?'Tocaba '+rel(nx):'Ahora',ts:nx})}
- const ds=ymd(new Date());for(const e of eventsOn(ds)){if(!e.time)continue;const t=at(ds,e.time).getTime();const r=t-(e.remind||30)*60000;if(now>=r&&now<t+30*60000)res.push({say:avEv(e).s,id:'ev:'+e.id+':'+ds,kind:'ev',salud:e.cat==='salud',title:e.title,sub:(t>now?'Empieza '+rel(t):'Empezó '+rel(t))+' · '+e.time,ts:t})}
+ const ds=ymd(new Date());for(const e of eventsOn(ds)){if(!e.time||(e.hecho&&e.hecho[ds]))continue;const t=at(ds,e.time).getTime();const r=t-(e.remind||30)*60000;if(now>=r&&now<t+30*60000)res.push({say:avEv(e).s,id:'ev:'+e.id+':'+ds,kind:'ev',salud:e.cat==='salud',title:e.title,sub:(t>now?'Empieza '+rel(t):'Empezó '+rel(t))+' · '+e.time,ts:t})}
  for(const it of S.items){const l=itemLeft(it);if(l<=3)res.push({id:'it:'+it.id+':'+it.last,kind:'item',ref:it.id,title:'Se está acabando: '+it.name,sub:l<=0?'Ya debería haberse acabado':'Quedan unos '+l+' día'+(l===1?'':'s'),ts:Date.now()})}
  const lim2=ymd(addDays(new Date(),2));for(const b of S.bills)if(b.due<=lim2)res.push({id:'bill:'+b.id+':'+b.due,kind:'bill',ref:b.id,title:'Pagar '+b.name+' · '+bs(b.amount),sub:cap(billDueTxt(b)),ts:fromYmd(b.due).getTime()});
  for(const t of S.tasks){if(t.done||!t.due)continue;if(t.due<=now&&t.due>now-12*36e5)res.push({say:avTask(t).s,id:'tk:'+t.id,kind:'task',ref:t.id,title:t.text,sub:'Pendiente para '+hm(new Date(t.due)),ts:t.due})}
@@ -985,9 +985,20 @@ function aiActions(j){const out=[];const now=new Date();const DN=['domingo','lun
   const o={id:uid(),text:cap(String(t.texto).slice(0,100)),due,done:false,created:now.getTime()};
   out.push({kind:'tasks',obj:o,label:'Pendiente',detail:o.text+(due?' · '+fmtDate(new Date(due))+(t.hora?' a las '+hhmm(t.hora):''):''),cls:'c-tarea'})}
  return out}
+// «ya le di el medicamento»: busca el pendiente, la cita o la dosis de hoy que más se parece y lo marca como hecho
+const HECHO_RE=/\b(ya (le |se lo |se la )?(di|dimos|tomo|tomamos|hice|hicimos|fui|fuimos|pague|compre|llame|cumpli|termine)|ya (lo|la) (hice|di|tomo|pague|compre)|ya esta hecho|listo ya)\b/;
+function marcaHecho(txt){setTimeout(()=>{try{pushSync(false)}catch(e){}},500);const n=norm(txt).replace(/[¿?¡!.,;:]/g,' ');const pal=w=>w.split(/\s+/).filter(x=>x.length>=3&&!/^(darle|dale|para|hora|tiene|tengo|ahora|recien|medicamento|las|los|del|que|con|una|uno|por|mas|ya|hoy|comento|te|di|fui|esta|este|eso|esa)$/.test(x));const ws=new Set(pal(n));const med=/\b(medicament|remedio|jarabe|pastilla|dosis|gotas|antibiotic|paracetamol|ibuprofeno)/.test(n);
+ const ds=ymd(new Date()),now=Date.now(),c=[];
+ for(const t of S.tasks)if(!t.done&&(!t.due||Math.abs(t.due-now)<16*36e5))c.push({k:'t',o:t,txt:t.text,ts:t.due||now});
+ for(const e of eventsOn(ds))if(!(e.hecho&&e.hecho[ds]))c.push({k:'e',o:e,txt:e.title,ts:e.time?at(ds,e.time).getTime():now});
+ for(const m of S.meds)if(medActive(m)){const nx=medNext(m);if(nx&&nx<now+3*36e5)c.push({k:'m',o:m,txt:m.name+' medicamento remedio dosis',ts:nx})}
+ let best=null,bs=0;for(const x of c){const xw=pal(norm(x.txt));let sc=xw.filter(w=>ws.has(w)||[...ws].some(v=>v.length>=4&&w.length>=4&&v.slice(0,3)===w.slice(0,3)&&(v.slice(0,4)===w.slice(0,4)||v.slice(0,3)==='pag'))).length;if(med&&/medicament|remedio|jarabe|pastilla|dosis|gotas|antibiotic/.test(norm(x.txt)+(x.k==='m'?' dosis':'')))sc+=2;sc-=Math.abs(x.ts-now)/(24*36e5);if(sc>bs){bs=sc;best=x}}
+ if(!best||bs<0.9)return null;const o=best.o;
+ if(best.k==='t'){o.done=true;return o.text}
+ if(best.k==='e'){o.hecho=o.hecho||{};o.hecho[ds]=1;return o.title}
+ o.given.push(now);S.health.push({id:uid(),kid:kidOf(o),ts:now,type:'dosis',text:'Dosis de '+o.name+(o.dose?' '+o.dose:'')});return 'Dosis de '+o.name}
 function applyAI(j,fallbackText){
- try{const hs=Array.isArray(j.hechos)?j.hechos:[];const hechos=[];for(const h of hs){const nh=norm(String(h||'')).replace(/\s*\(.*$/,'').trim();if(!nh)continue;const tk=S.tasks.filter(t=>!t.done&&(norm(t.text)===nh||norm(t.text).includes(nh)||nh.includes(norm(t.text)))).sort((a,b)=>Math.abs((a.due||0)-Date.now())-Math.abs((b.due||0)-Date.now()))[0];
-  if(tk){tk.done=true;hechos.push('✓ '+tk.text);continue}const md=S.meds.find(m=>medActive(m)&&(nh.includes(norm(m.name))||norm(m.name).includes(nh)));if(md){md.given.push(Date.now());S.health.push({id:uid(),kid:kidOf(md),ts:Date.now(),type:'dosis',text:'Dosis de '+md.name+(md.dose?' '+md.dose:'')});hechos.push('✓ Dosis de '+md.name)}}
+ try{const hs=Array.isArray(j.hechos)?j.hechos:[];const hechos=[];for(const h of hs){const r=marcaHecho(String(h||''));if(r)hechos.push('✓ '+r)}
   if(hechos.length){save();if(!(j.respuesta||'').trim())j.respuesta='Listo, lo marqué como hecho.';j.respuesta=j.respuesta.trim()+'\n'+hechos.join('\n')}}catch(e){}
  try{const hc=Array.isArray(j.hijos_cambios)?j.hijos_cambios:[];let cam=false;for(const c of hc){if(!c)continue;const ks=kids();const act=norm(String(c.actual||''));let k=act?ks.find(x=>norm(x.name)===act)||ks.find(x=>norm(x.name).startsWith(act.slice(0,3))):null;if(!k&&act&&ks.length===1)k=ks[0];
   const nb=/^\d{4}-\d{2}-\d{2}$/.test(c.nacimiento||'')&&fromYmd(c.nacimiento)<=new Date()?c.nacimiento:'';const nn=cap(String(c.nombre||'').trim().slice(0,30));
@@ -1074,6 +1085,7 @@ function vozNombres(t){try{for(const k of kids()){const nk=norm(k.name||'');if(n
 async function vozProcesar(t){t=vozNombres(t);clearTimeout(vz.reloj);vozParar();$('#vzSaid').textContent='«'+t+'»';$('#vzResp').textContent='';vzEstado('Lía está pensando','piensa');
  const n=norm(t).replace(/[¿?¡!.,;:]/g,' ').replace(/\s+/g,' ').trim().replace(/^(no\s+)?(lia|lea|ok|ya|bueno|listo)\s+/,'');
  if(n.split(' ').length<=5&&/^(gracias|muchas gracias|eso es todo|eso seria todo|nada mas|chau|chao|adios|hasta luego|hasta manana|buenas noches)\b/.test(n)){vozDecir('Con gusto. Aquí estoy cuando me necesites.',vozCerrar);return}
+ if(HECHO_RE.test(n)&&n.split(' ').length<=25){const r=marcaHecho(t);if(r){save();render();S.chat.push({id:uid(),from:'me',ts:Date.now(),text:t},{id:uid(),from:'lia',ts:Date.now(),text:'Listo, lo marqué como hecho: '+r+'.'});save();vozDecir('Listo, lo marqué como hecho: '+r+'.',vozEscuchar);return}}
  const lo=liaLocal(t);
  if(lo&&lo.calla){vozCerrar();return}
  if(lo&&lo.nada){vozDecir('No entendí a dónde. Puedo llevarte a Inicio, Agenda, Salud, Menú, Mes, Compras, Precios, Gastos, Lugares o Ajustes.',vozEscuchar);return}
@@ -1087,7 +1099,7 @@ async function vozProcesar(t){t=vozNombres(t);clearTimeout(vz.reloj);vozParar();
 async function talk(v,opts={}){
  const img=pendImg;pendImg=null;aiCode.was=!!aiCode();
  S.chat.push({id:uid(),from:'me',text:v,img:img&&img.thumb,ts:Date.now()});const inp=$('#ci');if(inp)inp.value='';const qa=$('#qa');if(qa)qa.value='';
- if(!pendImg&&!img){const lo=liaLocal(v);if(lo){liaLocalHaz(lo);return}}
+ if(!pendImg&&!img){if(HECHO_RE.test(norm(v))&&!opts.voz){const r=marcaHecho(v);if(r){S.chat.push({id:uid(),from:'lia',ts:Date.now(),text:'Listo, lo marqué como hecho: '+r+'.'});save();render();speakLast();return}}const lo=liaLocal(v);if(lo){liaLocalHaz(lo);return}}
  if(!aiCode()&&!pruebaOk()){if(menuBasico(v)){render();if(opts.speak)speakLast();return}if(/\b(consejo|consejos|aconsej\w*|gu[ií]ame|orient\w*|qu[eé] (hago|le doy|puedo hacer)|es normal|me preocupa|ayudame con|ay[uú]dame con)\b/i.test(v)){S.chat.push({id:uid(),from:'lia',ts:Date.now(),text:'Para darte consejos y guías (también con fotos) necesito estar en modo Lía con IA. Esta semana ya usaste tus mensajes de prueba: con el plan Pro me tienes todos los días (míralo en Ajustes › Planes). Si ya tienes código, toca "Activar Lía con IA". Mientras tanto, si es urgente, llama a tu pediatra.'});save();render();return}liaReply(v);render();if(opts.speak)speakLast();return}
  typingOn();busy=true;
  try{const j=await liaAsk2(Object.assign({texto:v},img?{imagen:img.full,imgMime:'image/jpeg'}:{}));typingOff();applyAI(j,v);if(j.plan==='gratis'&&j.restantes<=3){const m=S.chat[S.chat.length-1];if(m&&m.from==='lia'){m.extra=(m.extra?m.extra+'\n':'')+(j.restantes>0?(j.restantes===1?'Te queda 1 mensaje':'Te quedan '+j.restantes+' mensajes')+' con Lía con IA esta semana.':'Usaste tus 10 mensajes con Lía con IA de esta semana. Con el plan Pro me tienes todos los días.');save()}}}
@@ -1351,12 +1363,13 @@ function vHoy(){
 }
 function tlItem(i,isNext){
  const chip={ev:`<span class="chip c-${i.cat}">${esc(i.sub)}</span>`,med:`<span class="chip c-med">${esc(i.sub)}</span>`,meal:`<span class="chip c-comida">${esc(i.sub)}</span>`,task:`<span class="chip c-tarea">Pendiente</span>`}[i.type];
- const btn=i.type==='med'&&!i.done&&isNext?`<button class="btn sm" onclick="giveDose('${i.id}')">Dar</button>`:i.type==='task'?`<button class="check ${i.done?'on':''}" onclick="toggleTask('${i.id}')" aria-label="Marcar">${i.done?IC.ok:''}</button>`:'';
+ const btn=i.type==='med'&&!i.done&&isNext?`<button class="btn sm" onclick="giveDose('${i.id}')">Dar</button>`:i.type==='ev'?`<button class="check ${i.done?'on':''}" onclick="toggleEv('${i.id}','${i.ds}')" aria-label="Marcar">${i.done?IC.ok:''}</button>`:i.type==='task'?`<button class="check ${i.done?'on':''}" onclick="toggleTask('${i.id}')" aria-label="Marcar">${i.done?IC.ok:''}</button>`:'';
  return `<li class="${i.done?'done':''} ${isNext?'now':''}"><div class="t">${i.time||'—'}</div><div class="b"><div class="ttl">${esc(i.title)}</div>${chip}</div>${btn}</li>`}
 function medCard(m){const nx=medNext(m);const tot=m.days?Math.round(m.days*24/m.every):null;const p=tot?Math.min(100,Math.round(m.given.length/tot*100)):Math.min(100,m.given.length*10);
  return `<div class="card med"><div class="ring" style="--p:${p}"><span>${tot?m.given.length+'/'+tot:m.given.length}</span></div><div style="flex:1;min-width:0"><b>${esc(m.name)}${m.dose?' · '+esc(m.dose):''}</b><div class="small muted">Cada ${m.every} h${m.days?' · '+m.days+' días':''}${m.forKid&&kidName(kidOf(m))?' · '+esc(kidName(kidOf(m))):''}</div><div class="small"><b style="color:var(--sage)">Próxima: ${hm(new Date(nx))}</b> <span class="muted">(${rel(nx)})</span></div></div><div style="display:flex;flex-direction:column;gap:6px"><button class="btn sm" onclick="giveDose('${m.id}')">Dar</button><button class="btn sm ghost" onclick="stopMed('${m.id}')">Terminar</button></div></div>`}
 function stopMed(id){confirmInline('¿Terminar este tratamiento? Se quita de tu día.',()=>{const m=S.meds.find(x=>x.id===id);if(m){m.stopped=true;S.health.push({id:uid(),ts:Date.now(),type:'nota',text:'Terminó '+m.name})}save();render()})}
-function toggleTask(id){const t=S.tasks.find(x=>x.id===id);if(t){t.done=!t.done;save();render()}}
+function toggleEv(id,ds){setTimeout(()=>{try{pushSync(false)}catch(e){}},500);const e=S.events.find(x=>x.id===id);if(!e)return;e.hecho=e.hecho||{};if(e.hecho[ds])delete e.hecho[ds];else e.hecho[ds]=1;save();render()}
+function toggleTask(id){setTimeout(()=>{try{pushSync(false)}catch(e){}},500);const t=S.tasks.find(x=>x.id===id);if(t){t.done=!t.done;save();render()}}
 function quickAsk(){const v=$('#qa').value.trim();if(!v)return;S.tab='lia';talk(v)}
 
 function vAgenda(){
@@ -1697,7 +1710,7 @@ function avMed(m,nx){const mom=S.profile.mom||'';const k=kidName(kidOf(m));
 function avTask(t){const mom=S.profile.mom||'';return {t:'📝 '+(mom?mom+', ':'')+'recuerda',b:t.text,s:(mom?mom+', ':'')+'te recuerdo: '+t.text+'.'}}
 function avBill(b){const mom=S.profile.mom||'';return {t:'💳 '+(mom?mom+', ':'')+'mañana toca pagar',b:b.name+' · '+bs(b.amount),s:(mom?mom+', ':'')+'mañana toca pagar '+b.name+', '+bs(b.amount)+'.'}}
 function futureAlerts(){const now=Date.now(),out=[];const lim=now+8*864e5;
- for(let d=0;d<8;d++){const ds=ymd(addDays(new Date(),d));for(const e of eventsOn(ds)){if(!e.time)continue;const t=at(ds,e.time).getTime();const r=t-(e.remind||30)*60000;if(t<now-60000)continue;
+ for(let d=0;d<8;d++){const ds=ymd(addDays(new Date(),d));for(const e of eventsOn(ds)){if(!e.time||(e.hecho&&e.hecho[ds]))continue;const t=at(ds,e.time).getTime();const r=t-(e.remind||30)*60000;if(t<now-60000)continue;
   if(r>now-60000)out.push(Object.assign({id:'ev:'+e.id+':'+ds,at:r},avEv(e)));out.push(Object.assign({id:'evh:'+e.id+':'+ds,at:t},avEvNow(e)))}}
  for(const m of S.meds){if(!medActive(m))continue;let nx=medNext(m);const end=medEnd(m);let n=0;while(nx&&nx<lim&&nx<end&&n<20){if(nx>now-60000)out.push(Object.assign({id:'med:'+m.id+':'+nx,at:nx},avMed(m,nx)));nx+=m.every*36e5;n++}}
  for(const t of S.tasks){if(t.done||!t.due||t.due<now-60000||t.due>lim)continue;out.push(Object.assign({id:'tk:'+t.id,at:t.due},avTask(t)))}
