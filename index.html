@@ -1751,21 +1751,33 @@ const TOUR=[
  {a:2,tab:'hoy',sel:'form.ask',t:'En esta barra le cuentas a Lía lo que pasó o lo que viene, como te salga. Escribe, o toca el micrófono y habla. Ella lo ordena en tu agenda, remedios, compras y gastos.'},
  {a:3,tab:'hoy',sel:'.stats',t:'Aquí cuentas tus compromisos, las dosis por dar y tus pendientes del día.'},
  {a:4,tab:'hoy',round:1,sel:'nav.tabs .lia .face',t:'Este es mi botón. Tócalo para conversar conmigo. Puedes pedirme ideas de comida, consejos de crianza, o preguntarme: cómo voy esta semana.'},
+ {tab:'hoy',round:1,sel:'nav.tabs .lia .face',t:'Al tocarme se abre la conversación por voz. Me hablas con calma, te respondo hablando y te vuelvo a escuchar. Toca la esfera cuando termines de hablar, y para cerrar dime: gracias.'},
  {a:5,tab:'lia',sel:'.composer form.ask',t:'Aquí conversamos. Mantén apretado el micrófono para mandarme una nota de voz. Por ejemplo: cita con la pediatra el jueves a las diez. Yo la agendo y te aviso a tiempo.'},
  {tab:'lia',demo:'Cita con la pediatra el jueves a las 10',t:'Mira cómo funciona. Te escribo un ejemplo: cita con la pediatra el jueves a las diez. Lía entiende el día y la hora, y lo guarda como cita.'},
  {tab:'agenda',ver:'Cita con la pediatra',dia:'Cita con la pediatra',t:'Se guardó aquí, en tu Agenda, en el día jueves. Antes de la hora te llega un aviso al celular, aunque tengas la app cerrada.'},
+ {tab:'agenda',sel:'',t:'Para ver otro día solo pídemelo: muéstrame el sábado, o qué tengo mañana. Y abro la agenda en ese día.'},
+ {tab:'lia',demo:'Natación los lunes y miércoles a las 16:00',t:'Las actividades que se repiten también: natación los lunes y miércoles a las cuatro de la tarde. Quedan en tu agenda todas las semanas.'},
  {tab:'lia',demo:'Paracetamol 5 ml cada 6 horas por 3 días',t:'Ahora un remedio: paracetamol, cinco mililitros cada seis horas por tres días. Lía calcula cada dosis.'},
  {tab:'salud',ver:'Paracetamol',t:'Quedó en Salud. Te aviso cada dosis y tú tocas «ya se la di». Así llevas el historial para mostrarle al pediatra.'},
+ {tab:'hoy',sel:'.tl',t:'Cuando ya lo hiciste, márcalo aquí en Hoy, o dímelo: ya le di el remedio. Queda marcado y ya no te aviso.'},
+ {tab:'lia',demo:'Tiene fiebre de 38 grados',t:'Si tu peque se enferma, cuéntamelo: tiene fiebre de treinta y ocho grados. Lo anoto en su historial y te oriento. Con el plan Pro también me puedes mandar una foto.'},
+ {tab:'salud',ver:'Temperatura',t:'Quedó en su historial de Salud, con la fecha y la hora, para mostrarlo en la consulta.'},
  {tab:'lia',demo:'Se acabó la leche y los pañales',t:'Cuando algo se acaba, solo dilo: se acabó la leche y los pañales.'},
  {tab:'comidas',seg:'compras',ver:'Pañales',t:'Se anotó en tu lista de Compras. En el súper vas marcando lo que ya compraste.'},
- {tab:'lia',demo:'Pagué el internet 150 Bs',t:'También tus gastos: pagué el internet, ciento cincuenta bolivianos.'},
+ {tab:'lia',demo:'Pagué el internet 150 Bs',t:'También tus gastos: pagué el internet, ciento cincuenta.'},
  {tab:'comidas',seg:'gastos',ver:'Internet',t:'Quedó en Gastos, en su categoría. Pregúntame «cómo voy esta semana» y te digo cuánto llevas gastado.'},
+ {tab:'lia',demo:'Pago del kínder 800 Bs cada mes el día 5',t:'Los pagos de cada mes también: kínder, ochocientos cada mes el día cinco. Te aviso dos días antes de que toque pagar.'},
+ {tab:'lia',demo:'Tope de comida 1200 Bs al mes',t:'Si quieres cuidar el presupuesto, dime un tope: tope de comida, mil doscientos al mes. Te aviso cuando te acerques.'},
+ {tab:'lia',demo:'La crema dura 2 meses, cuesta 90 Bs',t:'Y lo que dura un tiempo, como la crema o la leche en polvo: la crema dura dos meses. Te aviso antes de que se acabe.'},
  {tab:'lia',demo:'Compré pollo a 22 Bs el kilo en el mercado',t:'Y los precios del mercado: compré pollo a veintidós el kilo en el mercado. Lía te dice si es buen precio.'},
  {tab:'comidas',seg:'precios',ver:'Pollo',t:'Se guardó en Precios. La próxima vez que anotes el pollo, te digo si está barato o caro comparado con lo que pagaste antes.'},
- {tab:'lia',demo:'Arma el menú de esta semana',t:'Por último, el menú: arma el menú de esta semana. Lía lo hace según la edad de tu peque, sus alergias y lo que no le gusta.'},
+ {tab:'lia',demo:'Arma el menú de esta semana',t:'Ahora el menú: arma el menú de esta semana. Lía lo hace según la edad de tu peque, sus alergias y lo que no le gusta.'},
  {tab:'comidas',seg:'menu',sel:'main',t:'Aquí está tu menú de la semana, día por día, con su costo y la lista de compras. Si tienes varios hijos, me dices para quién es.'},
+ {tab:'comidas',seg:'mes',sel:'main',t:'En Mes ves el menú de todo el mes. Si tu bebé todavía toma solo leche, aquí te lo explico.'},
+ {tab:'lia',demo:'Guarda lugar: parque con juegos para niños',t:'También guardo lugares: un parque con juegos para niños, una pediatra o una terapia.'},
+ {tab:'comidas',seg:'lugares',sel:'main',t:'En Lugares están tus lugares guardados, los que recomiendan otras mamás y una búsqueda en el mapa para tu ciudad.'},
  {a:6,tab:'lia',sel:'.msgs .lia-row',wake:1,t:'Y si no quieres tocar nada, usa Hola Lía. Ya viene activado: con la app abierta, solo di Hola Lía, y empiezo a escucharte. Cuando terminas de hablar, lo envío sola. Si lo apagaste, actívalo con este botón o en Ajustes.'},
- {tab:'comidas',sel:'header .iconbtn',t:'En Ajustes enciendes los avisos, ves tu plan, Gratis o Pro, y cambias los colores. Los ejemplos que vimos se borran al terminar, tus datos quedan como estaban. Listo, ya conoces la app. Aquí estoy cuando me necesites.'}];
+ {tab:'comidas',sel:'header .iconbtn',t:'En Ajustes enciendes los avisos, ves tu plan, guardas un respaldo de tus datos y me mandas tus sugerencias. Los ejemplos que vimos se borran al terminar; tus datos quedan como estaban. Listo, ya conoces la app. Aquí estoy cuando me necesites.'}];
 let tourI=-1,tourEl=null,tourSnap=null,tourSeq=0;
 function tourIni(){tourI=-1;if(!tourEl){tourEl=document.createElement('div');tourEl.className='tour';tourEl.innerHTML='<div class="tspot"></div><div class="tcard" role="dialog" aria-live="polite"><div class="tn tiny muted"></div><p class="tt"></p><div class="tbar"><i></i></div><div class="tb"><button class="btn ghost sm" onclick="tourFin()">Salir</button><span style="flex:1"></span><button class="btn ghost sm" onclick="tourIr(tourI-1)" aria-label="Paso anterior">◀</button><button class="btn ghost sm tpausa" onclick="tourPausa()">⏸ Pausa</button><button class="btn sm tsig" onclick="tourIr(tourI+1)" aria-label="Paso siguiente">▶</button></div></div>';document.body.appendChild(tourEl)}
  if(!tourSnap){try{save()}catch(e){}tourSnap=JSON.stringify(S)}tourPausado=false;tourEl.hidden=false;try{ctxOn()}catch(e){}tourPrecarga();tourBienvenida()}
@@ -1773,7 +1785,7 @@ function tourIni(){tourI=-1;if(!tourEl){tourEl=document.createElement('div');tou
 function tourBienvenida(){tourI=-1;tourSeq++;const sp=tourEl.querySelector('.tspot');sp.style.cssText='top:50%;left:50%;width:0;height:0';tourEl.classList.add('bienv');
  let w=tourEl.querySelector('.tbienv');if(!w){w=document.createElement('div');w.className='tbienv';w.setAttribute('role','dialog');tourEl.appendChild(w)}
  const nom=(S.profile&&S.profile.mom)?', '+esc(S.profile.mom):'';
- w.innerHTML=`<div class="av hi">${LIA}</div><h3>¡Hola${nom}! 🌸</h3><p>Qué alegría que estés aquí. Gracias por instalar <b>Mamá al Día</b>.</p><p>Soy <b>Lía</b> y desde hoy te ayudo con las citas, los remedios, el menú, las compras y los gastos de tu familia.</p><p>¿Te muestro en un paseo de 3 minutos cómo funciona? Yo hago los ejemplos, tú solo miras. 🔊 Sube el volumen.</p>
+ w.innerHTML=`<div class="av hi">${LIA}</div><h3>¡Hola${nom}! 🌸</h3><p>Qué alegría que estés aquí. Gracias por instalar <b>Mamá al Día</b>.</p><p>Soy <b>Lía</b> y desde hoy te ayudo con las citas, los remedios, el menú, las compras y los gastos de tu familia.</p><p>¿Te muestro en un paseo de 5 minutos todo lo que puedo hacer? Yo hago los ejemplos, tú solo miras. 🔊 Sube el volumen.</p>
  <button class="btn block" onclick="tourEmpieza()">▶ Sí, muéstrame</button><button class="btn ghost block" style="margin-top:8px" onclick="tourFin()">Más tarde</button><div class="tiny muted" style="margin-top:8px">Puedes verlo cuando quieras en Ajustes › Novedades.</div>`;
  w.hidden=false}
 async function tourEmpieza(){try{ctxOn()}catch(e){}try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}

@@ -1,4 +1,4 @@
-const C='mamaaldia-v74';
+const C='mamaaldia-v75';
 const F=['./','./index.html','./manifest.webmanifest','./icon-192-v6.png','./icon-512-v6.png','./icon-maskable-512-v6.png','./apple-touch-icon-v6.png','./favicon-v6.png','./badge-96.png','./marca.png','./gotitas.mp3','./qr-pago.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))));self.clients.claim()});
