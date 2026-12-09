@@ -120,7 +120,7 @@ nav.tabs .lia .face{position:absolute;left:50%;top:-22px;transform:translateX(-5
 .org .it .chip{flex:none}
 .enc-op{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:9px 11px;margin-top:6px;font-size:14.5px;cursor:pointer}.enc-op:has(input:checked){border:2px solid var(--accent);background:var(--asoft)}.enc-op input{accent-color:var(--accent);width:18px;height:18px;margin:0}.enc-q{font-weight:800;margin-top:14px}.enc-ops{display:flex;flex-wrap:wrap;gap:0 6px}.enc-ops .enc-op{flex:1 1 40%}.enc-row{border:1px solid var(--line);border-radius:12px;padding:9px 11px;margin-top:8px;font-size:13.5px}
 /* conversación por voz (como Hilo al Día): panel encima del menú; lo de atrás se sigue viendo */
-.voz{position:fixed;left:10px;right:10px;bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:20;max-width:480px;margin:0 auto;max-height:min(56vh,460px);overflow-y:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:26px;padding:14px 18px 14px;box-shadow:0 18px 50px rgba(0,0,0,.28);display:flex;flex-direction:column;align-items:center;animation:vzSube .3s ease}
+.voz{position:fixed;left:10px;right:10px;bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:20;max-width:480px;margin:0 auto;max-height:min(44vh,400px);overflow-y:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:26px;padding:14px 18px 14px;box-shadow:0 18px 50px rgba(0,0,0,.28);display:flex;flex-direction:column;align-items:center;animation:vzSube .3s ease}
 .voz[hidden]{display:none}
 @keyframes vzSube{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:none}}
 .vz-x{position:absolute;top:6px;right:8px;border:0;background:transparent;color:var(--sub);font-size:20px;padding:8px}
@@ -132,7 +132,7 @@ nav.tabs .lia .face{position:absolute;left:50%;top:-22px;transform:translateX(-5
 .vz-pie{font-size:12.5px;color:var(--sub);margin-top:10px;text-align:center}
 .vz-acc{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;justify-content:center}
 .vz-form{display:flex;gap:6px;width:100%;margin-top:8px}.vz-form[hidden]{display:none}
-body:has(#voz:not([hidden])) .app{padding-bottom:calc(56vh + 40px)}
+body:has(#voz:not([hidden])) .app{padding-bottom:calc(44vh + 40px)}
 .pl-card{border:1px solid var(--line);border-radius:16px;padding:12px;margin-top:10px}.pl-card.on{border:2px solid var(--accent)}
 .pl-h{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;font-size:17px}.pl-h span{text-align:right;font-weight:800;color:var(--accent);font-size:15px}.pl-h small{font-weight:600;font-size:12px;opacity:.8}
 .pl-it{display:flex;gap:8px;font-size:14px;margin:3px 0}.pl-it span:first-child{color:var(--accent);font-weight:800;width:12px;flex:none}
@@ -986,6 +986,10 @@ function aiActions(j){const out=[];const now=new Date();const DN=['domingo','lun
   out.push({kind:'tasks',obj:o,label:'Pendiente',detail:o.text+(due?' · '+fmtDate(new Date(due))+(t.hora?' a las '+hhmm(t.hora):''):''),cls:'c-tarea'})}
  return out}
 function applyAI(j,fallbackText){
+ try{const hc=Array.isArray(j.hijos_cambios)?j.hijos_cambios:[];let cam=false;for(const c of hc){if(!c)continue;const ks=kids();const act=norm(String(c.actual||''));let k=act?ks.find(x=>norm(x.name)===act)||ks.find(x=>norm(x.name).startsWith(act.slice(0,3))):null;if(!k&&act&&ks.length===1)k=ks[0];
+  const nb=/^\d{4}-\d{2}-\d{2}$/.test(c.nacimiento||'')&&fromYmd(c.nacimiento)<=new Date()?c.nacimiento:'';const nn=cap(String(c.nombre||'').trim().slice(0,30));
+  if(k){if(nn)k.name=nn;if(nb)k.birth=nb;cam=true}else if(!act&&(nn||nb)){ks.push({id:'k'+uid(),name:nn,birth:nb,cond:''});cam=true}}
+  if(cam){syncKid();try{makeMenu()}catch(e){}save()}}catch(e){}
  try{const ir=j.ir;const P={inicio:['hoy',''],agenda:['agenda',''],salud:['salud',''],menu:['comidas','menu'],mes:['comidas','mes'],compras:['comidas','compras'],precios:['comidas','precios'],gastos:['comidas','gastos'],lugares:['comidas','lugares']};const k=ir&&norm(String(ir.pantalla||''));
   if(k&&(P[k]||k==='ajustes')){const t=(j.respuesta||'').trim()||'Aquí está.';S.chat.push({id:uid(),from:'lia',ts:Date.now(),text:t});if(k==='ajustes'){save();setTimeout(()=>{if(typeof vz!=='undefined'&&vz.abierto)vozCerrar();openSettings()},300)}else{S.tab=P[k][0];if(P[k][1])foodSeg=P[k][1];if(k==='agenda'&&/^\d{4}-\d{2}-\d{2}$/.test(ir.fecha||''))selDay=ir.fecha;save();window.scrollTo(0,0)}return t}}catch(e){}
  const mid=menuDeIA(j);if(mid){S.menuPend=null;S.chat.push({id:uid(),from:'lia',ts:Date.now(),text:(j.respuesta||'').trim()||'Listo, te armé el menú. Lo ves aquí abajo y en Menú.',menu:mid});save();return j.respuesta||''}
@@ -1063,7 +1067,8 @@ function vozEscuchar(sigue){if(!vz.abierto||!SRc())return;vozParar();if(!$('#vzF
  if(sigue)vz.espera=setTimeout(()=>{if(vz.terminar)vz.terminar()},pausa)}
 function vozDecir(t,luego){vozParar();vz.hablando=true;vzEstado('Lía responde','');$('#vzResp').textContent=t;
  speak(t,false,()=>{if(!vz.hablando)return;vz.hablando=false;if(luego&&vz.abierto){if(luego===vozEscuchar){vz.sinVoz=true;$('#vzSaid').innerHTML='<span class="m">…</span>';vozReloj()}setTimeout(luego,250)}})}
-async function vozProcesar(t){clearTimeout(vz.reloj);vozParar();$('#vzSaid').textContent='«'+t+'»';$('#vzResp').textContent='';vzEstado('Lía está pensando','piensa');
+function vozNombres(t){try{for(const k of kids()){const nk=norm(k.name||'');if(nk.length<3)continue;t=t.replace(/[A-Za-zÁÉÍÓÚáéíóúÑñÜü]+/g,w=>{const nw=norm(w);if(nw===nk)return w;if((nw===nk+'s'||nw===nk+'h'||(nw.length===nk.length&&nw.slice(0,-1)===nk.slice(0,-1)&&nk.length>=4)))return k.name;return w})}}catch(e){}return t}
+async function vozProcesar(t){t=vozNombres(t);clearTimeout(vz.reloj);vozParar();$('#vzSaid').textContent='«'+t+'»';$('#vzResp').textContent='';vzEstado('Lía está pensando','piensa');
  const n=norm(t).replace(/[¿?¡!.,;:]/g,' ').replace(/\s+/g,' ').trim().replace(/^(no\s+)?(lia|lea|ok|ya|bueno|listo)\s+/,'');
  if(n.split(' ').length<=5&&/^(gracias|muchas gracias|eso es todo|eso seria todo|nada mas|chau|chao|adios|hasta luego|hasta manana|buenas noches)\b/.test(n)){vozDecir('Con gusto. Aquí estoy cuando me necesites.',vozCerrar);return}
  const lo=liaLocal(t);
@@ -1072,6 +1077,7 @@ async function vozProcesar(t){clearTimeout(vz.reloj);vozParar();$('#vzSaid').tex
  if(lo){if(lo.tab==='ajustes'){vozCerrar();openSettings();return}if(lo.day)selDay=lo.day;if(lo.seg)foodSeg=lo.seg;S.tab=lo.tab;save();window.scrollTo(0,0);render();vozDecir('Aquí está '+lo.txt+'.',vozEscuchar);return}
  const antes=S.chat.length;await talk(t,{voz:true});if(!vz.abierto)return;
  const m=S.chat.slice(antes).reverse().find(x=>x.from==='lia'&&!x.typing);
+ if(m&&m.menu){S.tab='comidas';foodSeg='menu';save();window.scrollTo(0,0);render()}
  let dt=m?m.text:'Perdona, ¿me lo repites con otras palabras?';
  if(m&&/:\s*$/.test(dt)&&m.refs){const it=m.refs.map(r=>{const o=(S[r.k]||[]).find(x=>x.id===r.id);return o&&(o.title||o.text||o.name||o.n)}).filter(Boolean).slice(0,4);if(it.length)dt+=' '+it.join('. ')+'.'}
  vozDecir(dt,vozEscuchar)}
@@ -1887,7 +1893,7 @@ S=load();if(S){if(!S.defs1){S.defs1=1;S.wake=true}S=Object.assign(blank(),S);S.c
 (()=>{try{const q=new URLSearchParams(location.search).get('c');if(q){setCode(q.toUpperCase().replace(/\s+/g,''));history.replaceState(null,'',location.pathname);setTimeout(()=>checkCode(aiCode()),800)}}catch(e){}})();
 (function pidePermiso(){if(!('Notification' in window)||Notification.permission!=='default')return;const f=()=>{if(!S||!S.profile||!S.profile.mom||($('#dlg')||{}).open)return;document.removeEventListener('pointerup',f,true);askNotif()};document.addEventListener('pointerup',f,true)})();
 render();calmaInicio();novAuto();setTimeout(encuestaAuto,12000);
-window.addEventListener('pointerup',e=>{if(rec&&rec.held)micUp(e)});document.addEventListener('pointerdown',e=>{if(document.body.classList.contains('lia-talk')&&!tourSnap&&!(e.target.closest&&e.target.closest('.mic,#voz')))liaCalla()},true);window.addEventListener('pointercancel',e=>{if(rec&&rec.held)micUp(e)});
+window.addEventListener('pointerup',e=>{if(rec&&rec.held)micUp(e)});document.addEventListener('pointerdown',e=>{if(document.body.classList.contains('lia-talk')&&!tourSnap&&!vz.abierto&&!(e.target.closest&&e.target.closest('.mic,#voz')))liaCalla()},true);window.addEventListener('pointercancel',e=>{if(rec&&rec.held)micUp(e)});
 try{if('speechSynthesis' in window){speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices()}}catch(e){}
 setTimeout(()=>{try{if('Notification' in window&&Notification.permission==='granted')pushSync(true)}catch(e){}},4000);
 function avisoHablar(t){if(!t)return;S.tab='hoy';render();setTimeout(()=>speak(String(t).slice(0,300),true),400)}
