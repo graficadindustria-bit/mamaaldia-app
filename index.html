@@ -119,6 +119,20 @@ nav.tabs .lia .face{position:absolute;left:50%;top:-22px;transform:translateX(-5
 .org .it{display:flex;gap:8px;align-items:flex-start;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:14px}
 .org .it .chip{flex:none}
 .enc-op{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:9px 11px;margin-top:6px;font-size:14.5px;cursor:pointer}.enc-op:has(input:checked){border:2px solid var(--accent);background:var(--asoft)}.enc-op input{accent-color:var(--accent);width:18px;height:18px;margin:0}.enc-q{font-weight:800;margin-top:14px}.enc-ops{display:flex;flex-wrap:wrap;gap:0 6px}.enc-ops .enc-op{flex:1 1 40%}.enc-row{border:1px solid var(--line);border-radius:12px;padding:9px 11px;margin-top:8px;font-size:13.5px}
+/* conversación por voz (como Hilo al Día): panel encima del menú; lo de atrás se sigue viendo */
+.voz{position:fixed;left:10px;right:10px;bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:20;max-width:480px;margin:0 auto;max-height:min(56vh,460px);overflow-y:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:26px;padding:14px 18px 14px;box-shadow:0 18px 50px rgba(0,0,0,.28);display:flex;flex-direction:column;align-items:center;animation:vzSube .3s ease}
+.voz[hidden]{display:none}
+@keyframes vzSube{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:none}}
+.vz-x{position:absolute;top:6px;right:8px;border:0;background:transparent;color:var(--sub);font-size:20px;padding:8px}
+.vz-est{font-size:13px;color:var(--sub);font-weight:700}
+.vz-orb{width:92px;height:92px;border-radius:50%;border:0;background:transparent;padding:0;margin:6px auto 0;flex:none}
+.vz-said{font-size:18px;line-height:1.35;text-align:center;margin-top:8px;max-width:420px}
+.vz-said .m{color:var(--sub)}
+.vz-resp{font-size:15px;line-height:1.45;text-align:center;margin-top:8px;max-width:420px;color:var(--sub);white-space:pre-line}
+.vz-pie{font-size:12.5px;color:var(--sub);margin-top:10px;text-align:center}
+.vz-acc{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;justify-content:center}
+.vz-form{display:flex;gap:6px;width:100%;margin-top:8px}.vz-form[hidden]{display:none}
+body:has(#voz:not([hidden])) .app{padding-bottom:calc(56vh + 40px)}
 .pl-card{border:1px solid var(--line);border-radius:16px;padding:12px;margin-top:10px}.pl-card.on{border:2px solid var(--accent)}
 .pl-h{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;font-size:17px}.pl-h span{text-align:right;font-weight:800;color:var(--accent);font-size:15px}.pl-h small{font-weight:600;font-size:12px;opacity:.8}
 .pl-it{display:flex;gap:8px;font-size:14px;margin:3px 0}.pl-it span:first-child{color:var(--accent);font-weight:800;width:12px;flex:none}
@@ -1000,6 +1014,53 @@ function liaLocal(v){let n=norm(v).replace(/[¿?¡!.,;:]/g,' ').replace(/\s+/g,'
 function liaLocalHaz(o){liaCalla();if(o.calla){S.chat.push({id:uid(),from:'lia',ts:Date.now(),text:'Listo, me callo 🤫 Dime "Hola Lía" cuando me necesites.'});save();render();return}
  const t='Aquí está '+o.txt+'.';S.chat.push({id:uid(),from:'lia',ts:Date.now(),text:t});
  if(o.tab==='ajustes'){save();render();openSettings()}else{if(o.seg)foodSeg=o.seg;S.tab=o.tab;save();window.scrollTo(0,0);render()}speak(t)}
+/* ---- Conversación por voz con Lía (igual que Hilo al Día): escucha con paciencia, responde hablando y vuelve a escuchar ---- */
+const IPHONE=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const vz={abierto:false,rec:null,juntado:'',espera:null,terminar:null,silencios:0,rapidas:0,hablando:false,vino:false};
+function liaBoton(){if(SRc()&&!tourSnap){vz.abierto?vozCerrar():vozAbrir('')}else go('lia')}
+function vzEl(){let el=$('#voz');if(el)return el;el=document.createElement('div');el.id='voz';el.className='voz';el.hidden=true;
+ el.innerHTML=`<button class="vz-x" onclick="vozCerrar()" aria-label="Cerrar">✕</button><div class="vz-est" id="vzEst">Lía te escucha</div><button class="vz-orb face" id="vzOrb" onclick="vozOrb()" aria-label="Ya terminé de hablar">${LIA}</button><div class="vz-said" id="vzSaid"></div><div class="vz-resp" id="vzResp"></div><div class="vz-pie" id="vzPie">Habla con calma, te espero. Toca a Lía cuando termines.</div><form class="vz-form" id="vzForm" hidden onsubmit="event.preventDefault();vozEnviar()"><input class="inp" id="vzTxt" autocomplete="off" placeholder="Escríbele a Lía…"><button class="btn sm">Enviar</button></form><div class="vz-acc"><button class="btn ghost sm" id="vzEsc" onclick="vozEscribir()">Prefiero escribir</button><button class="btn ghost sm" onclick="vozCerrar();go('lia')">Ver el chat</button></div>`;
+ document.body.appendChild(el);return el}
+function vzEstado(t,c){const e=$('#vzEst');if(e)e.textContent=t;const b=document.body.classList;b.toggle('lia-oye',c==='oye');b.toggle('lia-piensa',c==='piensa')}
+function vozAbrir(texto,vino){wakeStop();liaCalla();vz.abierto=true;vz.silencios=0;vz.rapidas=0;const el=vzEl();el.hidden=false;$('#vzSaid').innerHTML='<span class="m">…</span>';$('#vzResp').textContent='';$('#vzForm').hidden=true;$('#vzEsc').hidden=false;$('#vzPie').hidden=false;
+ if(texto&&texto.split(' ').length>1){vozProcesar(texto);return}if(vino)setTimeout(()=>{if(vz.abierto&&!vz.rec)vozEscuchar()},600);else vozEscuchar()}
+function vozCerrar(){vz.abierto=false;vozParar();liaCalla();vz.hablando=false;vzEstado('','');const el=$('#voz');if(el)el.hidden=true;setTimeout(()=>{try{wakeTick()}catch(e){}},800)}
+function vozParar(){clearTimeout(vz.espera);const r=vz.rec;vz.rec=null;vz.terminar=null;if(r){try{r.onend=null;r.abort()}catch(e){}}}
+// Tocar a Lía: si habla, se calla y te escucha; si escucha, «ya terminé»
+function vozOrb(){if(vz.hablando){liaCalla();vz.hablando=false;vozEscuchar();return}if(vz.terminar){vz.terminar();return}if(!vz.rec&&!document.body.classList.contains('lia-piensa'))vozEscuchar()}
+function vozEscribir(){vozParar();vzEstado('Escríbele a Lía','');$('#vzForm').hidden=false;$('#vzEsc').hidden=true;$('#vzPie').hidden=true;$('#vzTxt').focus()}
+function vozEnviar(){const t=$('#vzTxt').value.trim();if(!t)return;$('#vzTxt').value='';vozProcesar(t)}
+function vozEscuchar(sigue){if(!vz.abierto||!SRc())return;vozParar();if(!$('#vzForm').hidden){vzEstado('Escríbele a Lía','');return}
+ if(!sigue){vz.juntado='';clearTimeout(vz.espera)}vzEstado('Lía te escucha','oye');
+ const r=vz.rec=new (SRc())();let final='',tmp='',tenia=false,hecho=false;const desde=Date.now(),pausa=2000;r.lang='es-BO';r.interimResults=true;r.continuous=true;r.maxAlternatives=1;
+ const todo=()=>(vz.juntado+' '+final+' '+tmp).replace(/\s+/g,' ').trim();
+ vz.terminar=()=>{if(hecho)return;hecho=true;clearTimeout(vz.espera);vz.terminar=null;const t=todo();vz.juntado='';try{r.onend=null;r.stop()}catch(e){}vz.rec=null;if(t){vz.silencios=0;vozProcesar(t)}else vozEscuchar()};
+ r.onresult=e=>{tmp='';final='';for(let i=0;i<e.results.length;i++){if(e.results[i].isFinal)final+=' '+e.results[i][0].transcript;else tmp+=' '+e.results[i][0].transcript}
+  tenia=true;$('#vzSaid').innerHTML=esc(todo())+'<span class="m">…</span>';$('#vzResp').textContent='';
+  const corta=(()=>{try{const t0=todo();return t0.split(' ').length<=8&&!!liaLocal(t0)}catch(x){return false}})();
+  clearTimeout(vz.espera);vz.espera=setTimeout(()=>{if(vz.terminar)vz.terminar()},corta?800:pausa)};
+ r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){hecho=true;vozEscribir();toast('Necesito permiso para el micrófono')}};
+ r.onend=()=>{vz.rec=null;if(!vz.abierto||hecho)return;
+  if(tenia||vz.juntado){vz.juntado=todo();hecho=true;vozEscuchar(true);return} // el celular cortó: sigo escuchando
+  if(Date.now()-desde<2500&&++vz.rapidas<=6){hecho=true;setTimeout(()=>{if(vz.abierto&&!vz.rec&&!vz.hablando)vozEscuchar()},500);return}
+  vz.silencios++;if(vz.silencios>=2){hecho=true;$('#vzSaid').innerHTML='<span class="m">Aquí estoy cuando me necesites.</span>';vzEstado('','');setTimeout(()=>{if(vz.abierto&&!vz.hablando)vozCerrar()},1200)}
+  else{hecho=true;vozEscuchar()}};
+ try{r.start()}catch(e){}
+ setTimeout(function vigia(){if(hecho||vz.rec!==r)return;if(tenia){setTimeout(vigia,8000);return}try{r.abort()}catch(e){}if(!hecho&&r.onend)r.onend()},12000);
+ if(sigue)vz.espera=setTimeout(()=>{if(vz.terminar)vz.terminar()},pausa)}
+function vozDecir(t,luego){vozParar();vz.hablando=true;vzEstado('Lía responde','');$('#vzResp').textContent=t;
+ speak(t,false,()=>{if(!vz.hablando)return;vz.hablando=false;if(luego&&vz.abierto)setTimeout(luego,250)})}
+async function vozProcesar(t){vozParar();$('#vzSaid').textContent='«'+t+'»';$('#vzResp').textContent='';vzEstado('Lía está pensando','piensa');
+ const n=norm(t).replace(/[¿?¡!.,;:]/g,' ').replace(/\s+/g,' ').trim();
+ if(/^(gracias|muchas gracias|eso es todo|eso seria todo|nada mas|chau|chao|adios|hasta luego|hasta manana|buenas noches)\b/.test(n)){vozDecir('Con gusto. Aquí estoy cuando me necesites.',vozCerrar);return}
+ const lo=liaLocal(t);
+ if(lo&&lo.calla){vozCerrar();return}
+ if(lo){if(lo.tab==='ajustes'){vozCerrar();openSettings();return}if(lo.seg)foodSeg=lo.seg;S.tab=lo.tab;save();window.scrollTo(0,0);render();vozDecir('Aquí está '+lo.txt+'.',vozEscuchar);return}
+ const antes=S.chat.length;await talk(t,{voz:true});if(!vz.abierto)return;
+ const m=S.chat.slice(antes).reverse().find(x=>x.from==='lia'&&!x.typing);
+ let dt=m?m.text:'Perdona, ¿me lo repites con otras palabras?';
+ if(m&&/:\s*$/.test(dt)&&m.refs){const it=m.refs.map(r=>{const o=(S[r.k]||[]).find(x=>x.id===r.id);return o&&(o.title||o.text||o.name||o.n)}).filter(Boolean).slice(0,4);if(it.length)dt+=' '+it.join('. ')+'.'}
+ vozDecir(dt,vozEscuchar)}
 async function talk(v,opts={}){
  const img=pendImg;pendImg=null;aiCode.was=!!aiCode();
  S.chat.push({id:uid(),from:'me',text:v,img:img&&img.thumb,ts:Date.now()});const inp=$('#ci');if(inp)inp.value='';const qa=$('#qa');if(qa)qa.value='';
@@ -1008,7 +1069,7 @@ async function talk(v,opts={}){
  typingOn();busy=true;
  try{const j=await liaAsk2(Object.assign({texto:v},img?{imagen:img.full,imgMime:'image/jpeg'}:{}));typingOff();applyAI(j,v);if(j.plan==='gratis'&&j.restantes<=3){const m=S.chat[S.chat.length-1];if(m&&m.from==='lia'){m.extra=(m.extra?m.extra+'\n':'')+(j.restantes>0?(j.restantes===1?'Te queda 1 mensaje':'Te quedan '+j.restantes+' mensajes')+' con Lía con IA esta semana.':'Usaste tus 10 mensajes con Lía con IA de esta semana. Con el plan Pro me tienes todos los días.');save()}}}
  catch(e){typingOff();if(menuBasico(v)){render();return}liaReply(v);const m=S.chat[S.chat.length-1];if(m&&e.message==='limite-prueba')m.extra=(m.extra?m.extra+'\n':'')+'Ya usaste tus 10 mensajes de prueba con IA de esta semana, así que lo ordené con la Lía básica. Con el plan Pro me tienes todos los días: míralo en Ajustes › Planes.';else if(m&&e.message==='vencido')m.extra=(m.extra?m.extra+'\n':'')+(plan().prueba?'Terminó tu prueba gratis':'Tu plan Pro venció')+', así que lo ordené con la Lía básica. Mira el plan Pro en Ajustes › Planes.';else if(m&&e.message!=='codigo')m.extra=(m.extra?m.extra+'\n':'')+'(Sin conexión con la IA: lo ordené con la Lía básica.)'+errTxt(e);if(e.message==='codigo'&&aiCode.was)toast('Tu código de IA ya no es válido');save()}
- busy=false;render();speakLast()}
+ busy=false;render();if(!opts.voz)speakLast()}
 let lastVoice=null;
 function retryVoice(id){const v=lastVoice;S.chat=S.chat.filter(m=>m.id!==id);if(!v){toast('Graba la nota otra vez');render();return}lastVoice=null;const old=S.chat.find(m=>m.id===v.meId);if(old)S.chat=S.chat.filter(m=>m!==old);talkVoice(v.blob,v.secs)}
 let esperaA=null;
@@ -1112,21 +1173,21 @@ function orbDraw(cv,s,small){
  x.beginPath();x.ellipse(R-pr*0.38,R-pr*0.5,pr*0.26,pr*0.12,-0.6,0,Math.PI*2);x.fillStyle='rgba(255,255,255,.7)';x.fill();}
 
 let orbT=Math.random()*50,orbAmp=0,orbLast=0,liaAn=null,liaBuf=null;
-function orbLevel(){if(!document.body.classList.contains('lia-talk'))return 0;
+function orbLevel(){const bc=document.body.classList;if(!bc.contains('lia-talk'))return bc.contains('lia-piensa')?0.45:bc.contains('lia-oye')?0.18+0.12*Math.sin(orbT*2.6):0;
  if(liaAn&&vozSrc){if(!liaBuf)liaBuf=new Uint8Array(liaAn.fftSize);liaAn.getByteTimeDomainData(liaBuf);let q=0;for(let i=0;i<liaBuf.length;i++){const v=(liaBuf[i]-128)/128;q+=v*v}return Math.min(1,Math.sqrt(q/liaBuf.length)*4.5)}
  const t=orbT*1.3;return Math.min(1,(Math.max(0,Math.sin(t*11))*Math.max(0,Math.sin(t*2.3+1))+0.35*Math.max(0,Math.sin(t*17.3)))*(Math.sin(t*0.9)>-0.55?1:0.1))}
 const orbSlow=matchMedia('(prefers-reduced-motion: reduce)').matches?0.35:1;
 function orbLoop(now){requestAnimationFrame(orbLoop);if(document.hidden)return;const dt=Math.min(0.05,(now-(orbLast||now))/1000)*orbSlow;orbLast=now;
  const tg=orbLevel();orbAmp+=(tg-orbAmp)*(tg>orbAmp?0.35:0.12);orbT+=dt*(1+orbAmp*1.5);
  const st={o:ORB,amp:orbAmp,t:orbT,phase:0};
- document.querySelectorAll('canvas.orb').forEach(cv=>{const live=cv.closest('.face,.hi');if(!live){if(cv.dataset.d)return;cv.dataset.d=1;orbDraw(cv,{o:ORB,amp:0,t:orbT,phase:0},true);return}orbDraw(cv,st,true)})}
+ document.querySelectorAll('canvas.orb').forEach(cv=>{const live=cv.closest('.face,.vz-orb');if(!live){if(cv.dataset.d)return;cv.dataset.d=1;orbDraw(cv,{o:ORB,amp:0,t:orbT,phase:0},true);return}orbDraw(cv,st,true)})}
 requestAnimationFrame(orbLoop);
 
 /* ---- "Hola Lía": escucha la palabra de activación con la app abierta ---- */
 let wakeSR=null;
 function activarHolaLia(){if(!SRc()){toast('Este navegador no permite "Hola Lía". Prueba con Chrome.');return}S.wake=true;save();toast('Listo: di "Hola Lía" cuando quieras');try{wakeTick()}catch(e){}if(tourI<0)render();else{const b=document.querySelector('.tcard .tw');if(b)b.remove()}}
 function wakeStop(){const g=wakeSR;wakeSR=null;if(g){g.onend=null;try{g.abort()}catch(e){}}}
-function wakeOk(){return S&&S.wake&&SRc()&&!tourSnap&&!document.hidden&&!rec&&!busy&&!document.body.classList.contains('lia-talk')&&!($('#dlg')||{}).open}
+function wakeOk(){return S&&S.wake&&SRc()&&!IPHONE&&!vz.abierto&&!tourSnap&&!document.hidden&&!rec&&!busy&&!document.body.classList.contains('lia-talk')&&!($('#dlg')||{}).open}
 let wakeWait=0,talkStuck=0;
 // Si la marca de "Lía está hablando" quedó pegada sin que nada suene, la quitamos (si no, Hola Lía no vuelve a escuchar)
 function talkCheck(){if(!document.body.classList.contains('lia-talk')){talkStuck=0;return}let sonando=!!vozSrc||!!esperaA;try{sonando=sonando||speechSynthesis.speaking}catch(e){}try{const ta=typeof tourHabla==='function'&&tourHabla.a;if(ta&&!ta.paused&&!ta.ended)sonando=true}catch(e){}
@@ -1139,13 +1200,12 @@ function wakeTick(){try{talkCheck()}catch(e){}
  const g=new (SRc())();wakeSR=g;g.t0=Date.now();g.lang='es-BO';g.continuous=true;g.interimResults=true;
  g.onstart=g.onaudiostart=()=>{g.on=true};g.onsoundstart=g.onspeechstart=()=>{g.ev=Date.now()};
  g.onresult=ev=>{g.ev=Date.now();let t='';for(let i=ev.resultIndex;i<ev.results.length;i++)t+=' '+ev.results[i][0].transcript;
-  const nt=norm(t),habla=document.body.classList.contains('lia-talk');
-  if(/\b(hola|ola|oye|hey)\s*,?\s*(l[ií]a|lea|leah|lilia|l[ií]ah)\b/i.test(nt)){if(habla)liaCalla();wakeHit()}
-  else if(habla&&CALLA_RE.test(nt)){liaCalla();wakeStop();toast('Listo, me callo 🤫')}};
+  const nt=norm(t),m=/\b(hola|ola|oye|hey)\s*,?\s*(lia|lea|leah|lilia|liah)\b/.exec(nt);
+  if(m){const fin=ev.results[ev.results.length-1].isFinal;const resto=fin?(nt.length===t.length?t:nt).slice(nt.indexOf(m[0])+m[0].length).replace(/^[\s,.:]+/,'').trim():'';wakeHit(resto)}};
  g.onerror=ev=>{if(ev.error==='not-allowed'||ev.error==='service-not-allowed'){S.wake=false;save();toast('Sin permiso de micrófono para "Hola Lía"')}else if(ev.error!=='no-speech'&&ev.error!=='aborted')wakeWait=Date.now()+3000};
  g.onend=()=>{if(wakeSR===g)wakeSR=null};
  try{g.start()}catch(e){wakeSR=null}}
-function wakeHit(){wakeStop();if(rec||busy)return;try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}ctxOn();chime();if(S.tab!=='lia'){S.tab='lia';save();render()}
+function wakeHit(resto){wakeStop();if(rec||busy)return;if(SRc()){vozAbrir(resto||'',true);return}try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}ctxOn();chime();if(S.tab!=='lia'){S.tab='lia';save();render()}
  setTimeout(()=>{if(rec||busy)return;rec={src:'ci',btn:null,x0:0,t0:Date.now(),held:false,locked:true,auto:true,cancel:false,final:'',interim:''};recBar();rec.timer=setInterval(recBar,250);
   if(aiCode()&&canAudio())startAudio();else{startSR();autoStopSR(rec)}},450)}
 function autoStop(r,st){try{const a=ctxOn();const src=a.createMediaStreamSource(st);const an=a.createAnalyser();an.fftSize=1024;src.connect(an);const buf=new Uint8Array(an.fftSize);
@@ -1197,16 +1257,16 @@ function vozTxt(t){return String(t).replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27B
 function vozTrozos(t){const fr=t.match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[t];const out=[];let cur='';
  for(const f of fr.map(x=>x.trim()).filter(Boolean)){const lim=out.length?320:110;if(cur&&(cur+' '+f).length>lim){out.push(cur);cur=f}else cur=cur?cur+' '+f:f}
  if(cur)out.push(cur);return out}
-function speak(text,withChime){if(S.voice===false)return;if(esperaA&&!esperaA.ended){const ea=esperaA;let sig=false;esperaA=null;const go=()=>{if(sig)return;sig=true;speak(text,withChime)};ea.onended=ea.onerror=go;setTimeout(go,ea.paused?300:4000);return}const my=++vozSeq;ctxOn();if(withChime)chime();
+function speak(text,withChime,onDone){let fin=()=>{if(onDone){const f=onDone;onDone=null;f()}};if(S.voice===false){setTimeout(fin,200);return}if(esperaA&&!esperaA.ended){const ea=esperaA;let sig=false;esperaA=null;const go=()=>{if(sig)return;sig=true;speak(text,withChime,onDone)};ea.onended=ea.onerror=go;setTimeout(go,ea.paused?300:4000);return}const my=++vozSeq;ctxOn();if(withChime)chime();
  if(aiCode()){const parts=vozTrozos(vozTxt(text));const reqs=parts.map(p=>vozIA(p));let i=0,ok=false;
-  const next=()=>{if(my!==vozSeq||i>=parts.length)return;const k=i++;reqs[k].then(j=>{if(my!==vozSeq)return;
-    if(j&&playPCM(j,next)){ok=true;return}if(!ok){speakBrowser(parts.slice(k).join(' '),false);return}next()})};
+  const next=()=>{if(my!==vozSeq)return;if(i>=parts.length){fin();return}const k=i++;reqs[k].then(j=>{if(my!==vozSeq)return;
+    if(j&&playPCM(j,next)){ok=true;return}if(!ok){speakBrowser(parts.slice(k).join(' '),false,fin);return}next()})};
   next();return}
- speakBrowser(text,false)}
-function speakBrowser(text,withChime){if(!('speechSynthesis' in window))return;
- const clean=String(text).replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu,'').replace(/\bBs\b\.?/g,'bolivianos').replace(/\s+/g,' ').trim().slice(0,400);if(!clean)return;
- try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(clean);const v=liaVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang='es-MX';
-  u.rate=.94;u.pitch=1.12;u.volume=.9;u.onstart=()=>document.body.classList.add('lia-talk');u.onend=u.onerror=()=>document.body.classList.remove('lia-talk');
+ speakBrowser(text,false,fin)}
+function speakBrowser(text,withChime,onDone){let fin=()=>{if(onDone){const f=onDone;onDone=null;f()}};if(!('speechSynthesis' in window)){setTimeout(fin,800);return}
+ const clean=String(text).replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu,'').replace(/\bBs\b\.?/g,'bolivianos').replace(/\s+/g,' ').trim().slice(0,400);if(!clean){fin();return}
+ try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(clean);let emp=false;setTimeout(()=>{if(!emp&&!speechSynthesis.speaking)fin()},3000);const v=liaVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang='es-MX';
+  u.rate=.94;u.pitch=1.12;u.volume=.9;u.onstart=()=>{emp=true;document.body.classList.add('lia-talk')};u.onend=u.onerror=()=>{document.body.classList.remove('lia-talk');fin()};
   if(withChime){chime();setTimeout(()=>speechSynthesis.speak(u),480)}else speechSynthesis.speak(u)}catch(e){}}
 function speakLast(){const m=[...S.chat].reverse().find(x=>x.from==='lia'&&!x.typing);if(!m)return;speak(m.text)}
 const CALMA=['Respira profundo. Lo estás haciendo mejor de lo que crees.','No tienes que poder con todo hoy. Un paso a la vez es suficiente.','Está bien pedir ayuda. Eso también es cuidar.','Tu calma también le enseña. Primero tú, después todo lo demás.','Inhala en 4, sostén en 4, suelta en 6. Ya estás aquí.','Hoy no tiene que ser perfecto, solo tiene que ser suficiente.','Eres la persona que tu hijo necesita, incluso en los días difíciles.','Lo que hoy no salga, mañana tendrá otra oportunidad.','Descansar no es perder el tiempo. Es recargar lo que das.','Una mamá cansada sigue siendo una gran mamá.','Suelta los hombros, afloja la mandíbula. Respira.','Los pequeños logros también cuentan. Celébralos.','No te compares. Tu camino y tu familia son únicos.','Tus emociones son válidas. Siéntelas, no te juzgues.','Hoy elige una sola cosa importante. Lo demás puede esperar.','El amor que pones en lo pequeño se nota en lo grande.','Tómate un minuto para ti. Te lo mereces.','Respira. Todo lo que tienes pendiente, lo ordenamos juntas.'];
@@ -1231,7 +1291,7 @@ function render(){
  <main>${tab==='hoy'?vHoy():tab==='agenda'?vAgenda():tab==='lia'?vLia():tab==='salud'?vSalud():vComidas()}</main>
  <nav class="tabs"><div class="in">
   ${navBtn('hoy','Hoy',IC.home)}${navBtn('agenda','Agenda',IC.cal)}
-  <button class="lia ${tab==='lia'?'on':''}" onclick="go('lia')" aria-label="Hablar con Lía"><span class="face">${LIA}</span>Lía</button>
+  <button class="lia ${tab==='lia'?'on':''}" onclick="liaBoton()" aria-label="Hablar con Lía"><span class="face">${LIA}</span>Lía</button>
   ${navBtn('salud','Salud',IC.heart)}${navBtn('comidas','Menú',IC.basket)}
  </div></nav></div>`;
  if(tab==='lia'){const m=$('.msgs');if(m)window.scrollTo(0,document.body.scrollHeight)}
@@ -1635,8 +1695,8 @@ async function pushTest(){try{const sub=await pushSub(true);if(!sub){toast('Prim
 
 
 /* ====================== novedades y recorrido ====================== */
-const NOV_V='2026-11-25d';
-const NOVEDADES=[['🎁','10 días de prueba completa','Toda mamá nueva tiene 10 días con todo lo del plan Pro: Lía con IA, notas de voz, fotos y menú por edad. Después sigue gratis con lo básico, o pasa al Pro.'],['▶️','Recorrido guiado con ejemplos','Lía te muestra cómo se hace: escribe sola una cita, un remedio, una compra, un gasto, un precio y el menú, y te lleva a ver dónde quedó guardado cada uno. Al terminar, los ejemplos se borran y tus datos quedan como estaban.'],['💎','Planes Gratis y Pro','Con el plan Gratis pruebas Lía con IA: 10 mensajes por semana. Con el plan Pro (Bs 29 al mes) la tienes todos los días, con notas de voz, fotos y menú por edad. Las primeras 100 mamás lo tienen a Bs 19. Míralo en Ajustes › Planes.'],['🍲','Menú a medida para cada hijo','Pídele a Lía: "arma un menú de 15 días para mi niña de 2 años". Lo hace por los días que quieras (7, 15, 20 o un mes), según su edad, alergias y lo que no le gusta. Si tienes varios hijos, te pregunta para cuál. Lo ves en Menú y lo puedes compartir por WhatsApp.'],['✅','Todo activado desde el inicio','La voz de Lía, "Hola Lía" y los avisos ya vienen encendidos. La primera vez, acepta el permiso de avisos. Puedes apagar cualquier cosa en Ajustes.'],['🔔','Avisos con la app cerrada','Tus citas, remedios y pagos te avisan aunque no tengas la app abierta. Toca el aviso y Lía te lo dice en voz alta.'],['🎙️','Lía con voz nueva','Una voz más cálida y con acento latinoamericano. Y si activas "Hola Lía", empieza a escucharte sin tocar nada.'],['🔊','Si la voz de Lía cambia de tono','La voz principal de Lía tiene un cupo de uso diario. Cuando se agota, la app usa la voz de tu celular, que suena distinta, hasta que el cupo se renueva al día siguiente. Esto pasa solo en esta fase de prueba: en la versión de Play Store, la voz suave de Lía será la voz de toda la app, siempre.'],['🌸','Colores nuevos','Tonos nude y oro rosa, más suaves. Si prefieres el modo oscuro, está en Ajustes.'],['🌿','Frases de calma','Al abrir la app, una frase para respirar y empezar el día con calma.'],['🙋','Te habla de usted si prefieres','Actívalo en Ajustes y Lía te tratará de usted.'],['📍','Lugares para ir con niños','Parques, restaurantes, terapias y pediatras de tu ciudad, en Menú › Lugares.']];
+const NOV_V='2026-12-09';
+const NOVEDADES=[['🎙️','Conversa con Lía por voz','Toca a Lía (abajo al centro) o di "Hola Lía" y háblale con calma: ella te espera, te responde hablando y te vuelve a escuchar. Toca la esfera cuando termines de hablar o para que se calle. Para cerrar, di "gracias".'],['🎁','10 días de prueba completa','Toda mamá nueva tiene 10 días con todo lo del plan Pro: Lía con IA, notas de voz, fotos y menú por edad. Después sigue gratis con lo básico, o pasa al Pro.'],['▶️','Recorrido guiado con ejemplos','Lía te muestra cómo se hace: escribe sola una cita, un remedio, una compra, un gasto, un precio y el menú, y te lleva a ver dónde quedó guardado cada uno. Al terminar, los ejemplos se borran y tus datos quedan como estaban.'],['💎','Planes Gratis y Pro','Con el plan Gratis pruebas Lía con IA: 10 mensajes por semana. Con el plan Pro (Bs 29 al mes) la tienes todos los días, con notas de voz, fotos y menú por edad. Las primeras 100 mamás lo tienen a Bs 19. Míralo en Ajustes › Planes.'],['🍲','Menú a medida para cada hijo','Pídele a Lía: "arma un menú de 15 días para mi niña de 2 años". Lo hace por los días que quieras (7, 15, 20 o un mes), según su edad, alergias y lo que no le gusta. Si tienes varios hijos, te pregunta para cuál. Lo ves en Menú y lo puedes compartir por WhatsApp.'],['✅','Todo activado desde el inicio','La voz de Lía, "Hola Lía" y los avisos ya vienen encendidos. La primera vez, acepta el permiso de avisos. Puedes apagar cualquier cosa en Ajustes.'],['🔔','Avisos con la app cerrada','Tus citas, remedios y pagos te avisan aunque no tengas la app abierta. Toca el aviso y Lía te lo dice en voz alta.'],['🎙️','Lía con voz nueva','Una voz más cálida y con acento latinoamericano. Y si activas "Hola Lía", empieza a escucharte sin tocar nada.'],['🔊','Si la voz de Lía cambia de tono','La voz principal de Lía tiene un cupo de uso diario. Cuando se agota, la app usa la voz de tu celular, que suena distinta, hasta que el cupo se renueva al día siguiente. Esto pasa solo en esta fase de prueba: en la versión de Play Store, la voz suave de Lía será la voz de toda la app, siempre.'],['🌸','Colores nuevos','Tonos nude y oro rosa, más suaves. Si prefieres el modo oscuro, está en Ajustes.'],['🌿','Frases de calma','Al abrir la app, una frase para respirar y empezar el día con calma.'],['🙋','Te habla de usted si prefieres','Actívalo en Ajustes y Lía te tratará de usted.'],['📍','Lugares para ir con niños','Parques, restaurantes, terapias y pediatras de tu ciudad, en Menú › Lugares.']];
 function novedades(auto){try{localStorage.setItem('md-nov',NOV_V)}catch(e){}
  dlg(`<h3 style="margin-bottom:2px">Novedades de Mamá al Día</h3><div class="tiny muted" style="margin-bottom:10px">Lo nuevo de esta versión</div>
  <div class="novs">${NOVEDADES.map(([i,t,d])=>`<div class="nov"><span class="ni">${i}</span><div><b>${t}</b><div class="small muted">${d}</div></div></div>`).join('')}</div>
@@ -1813,7 +1873,7 @@ S=load();if(S){if(!S.defs1){S.defs1=1;S.wake=true}S=Object.assign(blank(),S);S.c
 (()=>{try{const q=new URLSearchParams(location.search).get('c');if(q){setCode(q.toUpperCase().replace(/\s+/g,''));history.replaceState(null,'',location.pathname);setTimeout(()=>checkCode(aiCode()),800)}}catch(e){}})();
 (function pidePermiso(){if(!('Notification' in window)||Notification.permission!=='default')return;const f=()=>{if(!S||!S.profile||!S.profile.mom||($('#dlg')||{}).open)return;document.removeEventListener('pointerup',f,true);askNotif()};document.addEventListener('pointerup',f,true)})();
 render();calmaInicio();novAuto();setTimeout(encuestaAuto,12000);
-window.addEventListener('pointerup',e=>{if(rec&&rec.held)micUp(e)});document.addEventListener('pointerdown',e=>{if(document.body.classList.contains('lia-talk')&&!tourSnap&&!(e.target.closest&&e.target.closest('.mic')))liaCalla()},true);window.addEventListener('pointercancel',e=>{if(rec&&rec.held)micUp(e)});
+window.addEventListener('pointerup',e=>{if(rec&&rec.held)micUp(e)});document.addEventListener('pointerdown',e=>{if(document.body.classList.contains('lia-talk')&&!tourSnap&&!(e.target.closest&&e.target.closest('.mic,#voz')))liaCalla()},true);window.addEventListener('pointercancel',e=>{if(rec&&rec.held)micUp(e)});
 try{if('speechSynthesis' in window){speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices()}}catch(e){}
 setTimeout(()=>{try{if('Notification' in window&&Notification.permission==='granted')pushSync(true)}catch(e){}},4000);
 function avisoHablar(t){if(!t)return;S.tab='hoy';render();setTimeout(()=>speak(String(t).slice(0,300),true),400)}
