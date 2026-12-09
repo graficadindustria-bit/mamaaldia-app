@@ -1004,11 +1004,12 @@ function fmt(t){return esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^\s
 // Órdenes cortas que Lía entiende sola, sin IA: callarse ("cancela", "basta") y llevarte a una pantalla ("muéstrame el menú")
 function liaCalla(){vozSeq++;try{if(vozSrc)vozSrc.stop()}catch(e){}vozSrc=null;try{speechSynthesis.cancel()}catch(e){}try{if(esperaA){esperaA.onended=esperaA.onerror=null;esperaA.pause();esperaA=null}}catch(e){}document.body.classList.remove('lia-talk')}
 const CALLA_RE=/\b(cancela\w*|basta|silencio|callate|calla|detente|stop|para(le)? ya|ya para|deja de hablar)\b/;
-const LUGARES_NAV=[[/\b(menu|comida|comidas)\b/,'comidas','menu','tu menú'],[/\b(lista de )?compras?\b/,'comidas','compras','tu lista de compras'],[/\bgastos?\b/,'comidas','gastos','tus gastos'],[/\bprecios?\b/,'comidas','precios','tus precios'],[/\blugares\b/,'comidas','lugares','los lugares'],[/\b(agenda|citas|calendario)\b/,'agenda','','tu agenda'],[/\b(salud|remedios?|medicamentos?)\b/,'salud','','la salud'],[/\b(inicio|hoy)\b/,'hoy','','el inicio'],[/\b(ajustes|configuracion|planes?)\b/,'ajustes','','Ajustes']];
-function liaLocal(v){let n=norm(v).replace(/[¿?¡!.,;:]/g,' ').replace(/\s+/g,' ').trim();n=n.replace(/^(hola|ola|oye|hey)\s+(lia|lea|leah)\s*/,'').replace(/^(lia|por favor|porfa)\s+/,'').trim();
+const LUGARES_NAV=[[/\b(lugares?|sitios?)\b/,'comidas','lugares','los lugares'],[/\bgastos?\b/,'comidas','gastos','tus gastos'],[/\bprecios?\b/,'comidas','precios','tus precios'],[/\b(lista de )?compras?\b/,'comidas','compras','tu lista de compras'],[/\b(mes|mensual)\b/,'comidas','mes','el menú del mes'],[/\b(menu|comida|comidas)\b/,'comidas','menu','tu menú'],[/\b(agenda|citas|calendario)\b/,'agenda','','tu agenda'],[/\b(salud|remedios?|medicamentos?)\b/,'salud','','la salud'],[/\b(inicio|hoy)\b/,'hoy','','el inicio'],[/\b(ajustes|configuracion|planes?)\b/,'ajustes','','Ajustes']];
+function liaLocal(v){const ps=String(v||'').split(/[.?!¿¡;]+|\s+y\s+(?=(?:vamos|ve|ir|abre|muestra|llevame|podemos|quiero)\b)/i).map(x=>x.trim()).filter(Boolean);if(ps.length>1){for(let i=ps.length-1;i>=0;i--){const o=liaLocal1(ps[i]);if(o)return o}return liaLocal1(v)}return liaLocal1(v)}
+function liaLocal1(v){let n=norm(v).replace(/[¿?¡!.,;:]/g,' ').replace(/\s+/g,' ').trim();n=n.replace(/^(hola|ola|oye|hey)\s+(lia|lea|leah)\s*/,'').replace(/^(lia|por favor|porfa)\s+/,'').trim();
  if(!n)return null;const pal=n.split(' ').length;
  if(pal<=6&&(CALLA_RE.test(n)||/^(no\s+)?(para|alto|ya|nada|olvidalo|dejalo|no importa)(\s+(por favor|porfa))?$/.test(n)))return {calla:true};
- if(pal<=8&&/\b(muestra(me)?|mostrar|abre|abrir|abreme|ve|vete|vamos|ir|ire|llevame|lleva|ensena(me)?|ver|quiero ver|pasa(me)?|anda)\b/.test(n)&&!/\b(arma|armame|haz|hazme|crea|creame|prepara|preparame|dame|planifica|organiza|dias|semana entera|nuevo)\b/.test(n)){
+ if(pal<=8&&/\b(muestra(me)?|mostrar|abre|abrir|abreme|ve|vete|vamos|ir|ire|llevame|lleva|ensena(me)?|ver|quiero ver|pasa(me)?|anda|entra|entrar|yendo|podemos ir|quiero ir)\b/.test(n)&&!/\b(arma|armame|haz|hazme|crea|creame|prepara|preparame|dame|planifica|organiza|dias|semana entera|nuevo)\b/.test(n)){
   for(const [re,tab,seg,txt] of LUGARES_NAV)if(re.test(n))return {tab,seg,txt}}
  return null}
 function liaLocalHaz(o){liaCalla();if(o.calla){S.chat.push({id:uid(),from:'lia',ts:Date.now(),text:'Listo, me callo 🤫 Dime "Hola Lía" cuando me necesites.'});save();render();return}
@@ -1021,14 +1022,15 @@ function liaBoton(){if(SRc()&&!tourSnap){vz.abierto?vozCerrar():vozAbrir('')}els
 function vzEl(){let el=$('#voz');if(el)return el;el=document.createElement('div');el.id='voz';el.className='voz';el.hidden=true;
  el.innerHTML=`<button class="vz-x" onclick="vozCerrar()" aria-label="Cerrar">✕</button><div class="vz-est" id="vzEst">Lía te escucha</div><button class="vz-orb face" id="vzOrb" onclick="vozOrb()" aria-label="Ya terminé de hablar">${LIA}</button><div class="vz-said" id="vzSaid"></div><div class="vz-resp" id="vzResp"></div><div class="vz-pie" id="vzPie">Habla con calma, te espero. Toca a Lía cuando termines.</div><form class="vz-form" id="vzForm" hidden onsubmit="event.preventDefault();vozEnviar()"><input class="inp" id="vzTxt" autocomplete="off" placeholder="Escríbele a Lía…"><button class="btn sm">Enviar</button></form><div class="vz-acc"><button class="btn ghost sm" id="vzEsc" onclick="vozEscribir()">Prefiero escribir</button><button class="btn ghost sm" onclick="vozCerrar();go('lia')">Ver el chat</button></div>`;
  document.body.appendChild(el);return el}
+function vozReloj(){clearTimeout(vz.reloj);vz.reloj=setTimeout(()=>{if(!vz.abierto||vz.hablando||document.body.classList.contains('lia-piensa')||!$('#vzForm').hidden)return;const h=(vz.juntado||'').trim()||($('#vzSaid').textContent||'').replace(/…/g,'').trim();if(vz.rec&&h&&!vz.sinVoz)return;$('#vzSaid').innerHTML='<span class="m">Aquí estoy cuando me necesites.</span>';vozParar();vzEstado('','');(clearTimeout(vz.cierre),vz.cierre=setTimeout(()=>{if(vz.abierto&&!vz.hablando)vozCerrar()},1200))},8000)}
 function vzEstado(t,c){const e=$('#vzEst');if(e)e.textContent=t;const b=document.body.classList;b.toggle('lia-oye',c==='oye');b.toggle('lia-piensa',c==='piensa')}
-function vozAbrir(texto,vino){wakeStop();liaCalla();vz.abierto=true;vz.silencios=0;vz.rapidas=0;const el=vzEl();el.hidden=false;$('#vzSaid').innerHTML='<span class="m">…</span>';$('#vzResp').textContent='';$('#vzForm').hidden=true;$('#vzEsc').hidden=false;$('#vzPie').hidden=false;
- if(texto&&texto.split(' ').length>1){vozProcesar(texto);return}if(vino)setTimeout(()=>{if(vz.abierto&&!vz.rec)vozEscuchar()},600);else vozEscuchar()}
-function vozCerrar(){vz.abierto=false;vozParar();liaCalla();vz.hablando=false;vzEstado('','');const el=$('#voz');if(el)el.hidden=true;setTimeout(()=>{try{wakeTick()}catch(e){}},800)}
+function vozAbrir(texto,vino){clearTimeout(vz.cierre);wakeStop();liaCalla();vz.abierto=true;vz.silencios=0;vz.rapidas=0;const el=vzEl();el.hidden=false;$('#vzSaid').innerHTML='<span class="m">…</span>';$('#vzResp').textContent='';$('#vzForm').hidden=true;$('#vzEsc').hidden=false;$('#vzPie').hidden=false;
+ if(texto&&texto.split(' ').length>1){vozProcesar(texto);return}vz.sinVoz=true;vozReloj();if(vino)setTimeout(()=>{if(vz.abierto&&!vz.rec)vozEscuchar()},600);else vozEscuchar()}
+function vozCerrar(){vz.abierto=false;clearTimeout(vz.reloj);vozParar();liaCalla();vz.hablando=false;vzEstado('','');const el=$('#voz');if(el)el.hidden=true;setTimeout(()=>{try{wakeTick()}catch(e){}},800)}
 function vozParar(){clearTimeout(vz.espera);const r=vz.rec;vz.rec=null;vz.terminar=null;if(r){try{r.onend=null;r.abort()}catch(e){}}}
 // Tocar a Lía: si habla, se calla y te escucha; si escucha, «ya terminé»
-function vozOrb(){if(vz.hablando){liaCalla();vz.hablando=false;vozEscuchar();return}if(vz.terminar){vz.terminar();return}if(!vz.rec&&!document.body.classList.contains('lia-piensa'))vozEscuchar()}
-function vozEscribir(){vozParar();vzEstado('Escríbele a Lía','');$('#vzForm').hidden=false;$('#vzEsc').hidden=true;$('#vzPie').hidden=true;$('#vzTxt').focus()}
+function vozOrb(){if(vz.hablando){liaCalla();vz.hablando=false;vz.sinVoz=true;vozReloj();vozEscuchar();return}if(vz.terminar){vz.terminar();return}if(!vz.rec&&!document.body.classList.contains('lia-piensa'))vozEscuchar()}
+function vozEscribir(){clearTimeout(vz.reloj);vozParar();vzEstado('Escríbele a Lía','');$('#vzForm').hidden=false;$('#vzEsc').hidden=true;$('#vzPie').hidden=true;$('#vzTxt').focus()}
 function vozEnviar(){const t=$('#vzTxt').value.trim();if(!t)return;$('#vzTxt').value='';vozProcesar(t)}
 function vozEscuchar(sigue){if(!vz.abierto||!SRc())return;vozParar();if(!$('#vzForm').hidden){vzEstado('Escríbele a Lía','');return}
  if(!sigue){vz.juntado='';clearTimeout(vz.espera)}vzEstado('Lía te escucha','oye');
@@ -1036,23 +1038,23 @@ function vozEscuchar(sigue){if(!vz.abierto||!SRc())return;vozParar();if(!$('#vzF
  const todo=()=>(vz.juntado+' '+final+' '+tmp).replace(/\s+/g,' ').trim();
  vz.terminar=()=>{if(hecho)return;hecho=true;clearTimeout(vz.espera);vz.terminar=null;const t=todo();vz.juntado='';try{r.onend=null;r.stop()}catch(e){}vz.rec=null;if(t){vz.silencios=0;vozProcesar(t)}else vozEscuchar()};
  r.onresult=e=>{tmp='';final='';for(let i=0;i<e.results.length;i++){if(e.results[i].isFinal)final+=' '+e.results[i][0].transcript;else tmp+=' '+e.results[i][0].transcript}
-  tenia=true;$('#vzSaid').innerHTML=esc(todo())+'<span class="m">…</span>';$('#vzResp').textContent='';
+  if(todo()){vz.sinVoz=false;clearTimeout(vz.reloj)}tenia=true;$('#vzSaid').innerHTML=esc(todo())+'<span class="m">…</span>';$('#vzResp').textContent='';
   const corta=(()=>{try{const t0=todo();return t0.split(' ').length<=8&&!!liaLocal(t0)}catch(x){return false}})();
   clearTimeout(vz.espera);vz.espera=setTimeout(()=>{if(vz.terminar)vz.terminar()},corta?800:pausa)};
  r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){hecho=true;vozEscribir();toast('Necesito permiso para el micrófono')}};
  r.onend=()=>{vz.rec=null;if(!vz.abierto||hecho)return;
   if(tenia||vz.juntado){vz.juntado=todo();hecho=true;vozEscuchar(true);return} // el celular cortó: sigo escuchando
   if(Date.now()-desde<2500&&++vz.rapidas<=6){hecho=true;setTimeout(()=>{if(vz.abierto&&!vz.rec&&!vz.hablando)vozEscuchar()},500);return}
-  vz.silencios++;if(vz.silencios>=2){hecho=true;$('#vzSaid').innerHTML='<span class="m">Aquí estoy cuando me necesites.</span>';vzEstado('','');setTimeout(()=>{if(vz.abierto&&!vz.hablando)vozCerrar()},1200)}
+  vz.silencios++;if(vz.silencios>=2){hecho=true;$('#vzSaid').innerHTML='<span class="m">Aquí estoy cuando me necesites.</span>';vzEstado('','');(clearTimeout(vz.cierre),vz.cierre=setTimeout(()=>{if(vz.abierto&&!vz.hablando)vozCerrar()},1200))}
   else{hecho=true;vozEscuchar()}};
  try{r.start()}catch(e){}
  setTimeout(function vigia(){if(hecho||vz.rec!==r)return;if(tenia){setTimeout(vigia,8000);return}try{r.abort()}catch(e){}if(!hecho&&r.onend)r.onend()},12000);
  if(sigue)vz.espera=setTimeout(()=>{if(vz.terminar)vz.terminar()},pausa)}
 function vozDecir(t,luego){vozParar();vz.hablando=true;vzEstado('Lía responde','');$('#vzResp').textContent=t;
- speak(t,false,()=>{if(!vz.hablando)return;vz.hablando=false;if(luego&&vz.abierto)setTimeout(luego,250)})}
-async function vozProcesar(t){vozParar();$('#vzSaid').textContent='«'+t+'»';$('#vzResp').textContent='';vzEstado('Lía está pensando','piensa');
- const n=norm(t).replace(/[¿?¡!.,;:]/g,' ').replace(/\s+/g,' ').trim();
- if(/^(gracias|muchas gracias|eso es todo|eso seria todo|nada mas|chau|chao|adios|hasta luego|hasta manana|buenas noches)\b/.test(n)){vozDecir('Con gusto. Aquí estoy cuando me necesites.',vozCerrar);return}
+ speak(t,false,()=>{if(!vz.hablando)return;vz.hablando=false;if(luego&&vz.abierto){if(luego===vozEscuchar){vz.sinVoz=true;$('#vzSaid').innerHTML='<span class="m">…</span>';vozReloj()}setTimeout(luego,250)}})}
+async function vozProcesar(t){clearTimeout(vz.reloj);vozParar();$('#vzSaid').textContent='«'+t+'»';$('#vzResp').textContent='';vzEstado('Lía está pensando','piensa');
+ const n=norm(t).replace(/[¿?¡!.,;:]/g,' ').replace(/\s+/g,' ').trim().replace(/^(no\s+)?(lia|lea|ok|ya|bueno|listo)\s+/,'');
+ if(n.split(' ').length<=5&&/^(gracias|muchas gracias|eso es todo|eso seria todo|nada mas|chau|chao|adios|hasta luego|hasta manana|buenas noches)\b/.test(n)){vozDecir('Con gusto. Aquí estoy cuando me necesites.',vozCerrar);return}
  const lo=liaLocal(t);
  if(lo&&lo.calla){vozCerrar();return}
  if(lo){if(lo.tab==='ajustes'){vozCerrar();openSettings();return}if(lo.seg)foodSeg=lo.seg;S.tab=lo.tab;save();window.scrollTo(0,0);render();vozDecir('Aquí está '+lo.txt+'.',vozEscuchar);return}
