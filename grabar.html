@@ -6,14 +6,14 @@
 <button class="g" id="go">Grabar todas</button><div id="ls"></div><button class="g" id="dl" hidden>Enviar frases</button><p id="msg"></p>
 <script>
 var L = [
-  { id: 'm01', t: 'Hola, soy Lía, de Mamá al Día. Te ayudo a ordenar la casa y el día de tus hijos, con solo hablar.' },
-  { id: 'm02', t: 'Dime tus citas como te salgan: la pediatra el jueves a las diez, natación los lunes y miércoles. Yo las agendo y te aviso antes.' },
-  { id: 'm03', t: 'Dime el remedio una sola vez y te aviso en cada dosis. También anoto la fiebre y los síntomas, para mostrárselos al pediatra.' },
-  { id: 'm04', t: 'Armo el menú de la semana según la edad de cada hijo, sus alergias y lo que no le gusta. Y te hago la lista de compras.' },
-  { id: 'm05', t: 'Cuéntame lo que compraste o pagaste, y ordeno tus gastos del mes. Además te digo si un precio está barato o caro.' },
-  { id: 'm06', t: 'Y si tienes las manos ocupadas, solo di: Hola Lía. Te escucho, te respondo y seguimos conversando.' },
-  { id: 'm07', t: 'Guarda parques, pediatras y terapias, y mira los lugares que recomiendan otras mamás.' },
-  { id: 'm08', t: 'Mamá al Día. La asistente que ordena la casa contigo. Empieza gratis, y los primeros diez días tienes todo incluido.' }
+  { id: 'm01', t: 'Buenos días. Soy Lía, de Mamá al Día. Hoy te acompaño en todo, desde temprano.' },
+  { id: 'm02', t: 'Listo, las dos están agendadas. Te aviso media hora antes de cada una.' },
+  { id: 'm03', t: 'Lo anoté en la salud de Sofi, con la hora. Aquí tienes todo para mostrárselo a la pediatra.' },
+  { id: 'm04', t: 'Te armé el menú de la semana para la edad de cada uno, sin lo que no les gusta. Y la lista de compras ya está lista.' },
+  { id: 'm05', t: 'Anotado en los gastos del mes. Vas bien con lo que tenías previsto.' },
+  { id: 'm06', t: 'Es hora del jarabe de Sofi.' },
+  { id: 'm07', t: 'Perfecto, lo marqué como hecho. Descansa, mañana te recuerdo lo que viene.' },
+  { id: 'm08', t: 'Mamá al Día. Tu día en orden, con solo hablar. Empieza gratis, y los primeros diez días tienes todo incluido.' }
 ];
 var R = {}, ctx = null, ultimo = '', db = null, corriendo = false;
 function $(i) { return document.getElementById(i); }
