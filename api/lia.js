@@ -366,7 +366,7 @@ module.exports = async (req, res) => {
         generationConfig: { responseModalities: ['AUDIO'], speechConfig: Object.assign(lang ? { languageCode: lang } : {}, { voiceConfig: { prebuiltVoiceConfig: { voiceName: VOCES.includes(b.voz) ? b.voz : VOZ } } }) }
       });
       const lt = cat.tts.includes(b.ttsModelo) ? [b.ttsModelo] : cat.tts;
-      let r = await pedir(lt, cuerpoVoz(b.lang === undefined ? 'es-US' : b.lang), key);
+      let r = await pedir(lt, cuerpoVoz(b.lang === undefined ? 'es-US' : b.lang), key, b.grabar && tipo === 'creador' ? 45000 : undefined);
       if (r && r.status === 400) r = await pedir(lt, cuerpoVoz(''), key);
       if (!r || !r.ok) return res.status(502).json({ error: 'voz', estado: r && r.status });
       let j = await r.json();

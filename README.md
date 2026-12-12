@@ -35,3 +35,6 @@ Los pasos con `a:N` usan `guia/N.mp3`. Los demás piden su voz a `/api/lia` (mod
 
 ## Pendiente para la versión de Play Store
 - Tono de avisos: crear el canal de notificaciones de Android con el sonido `gotitas.mp3` (res/raw) para que los avisos suenen con Gotitas aunque la app esté cerrada, sin que la mamá lo configure.
+
+## Video de presentación
+- `grabar.html`: página para grabar con la voz suave de Lía las 8 frases del video (m01 a m08). Se abre en el celular con el código de creador, graba una cada 20 s y al final se toca «Enviar frases» para mandar el archivo `frases-lia.txt`. Con ese archivo se arma el video (720×1280, como el de Hilo al Día en la web de HiloWorks).

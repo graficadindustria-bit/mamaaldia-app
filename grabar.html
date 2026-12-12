@@ -1,0 +1,101 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Grabar frases de Lía</title>
+<style>body{font-family:system-ui,sans-serif;background:#1C1C1A;color:#F4EFE6;margin:0 auto;padding:18px;max-width:560px}h1{font-size:22px;font-weight:600}p{color:#B5B1A8;font-size:14px;line-height:1.45}.r{display:flex;gap:8px;align-items:center;background:rgba(255,255,255,.07);border-radius:12px;padding:10px 12px;margin:6px 0;font-size:14px}.r span{flex:1}.r em{font-style:normal;width:18px}.r button{border:0;border-radius:8px;padding:7px 11px;font-size:15px;background:#3A3B36;color:#F4EFE6}button.g{width:100%;min-height:52px;border:0;border-radius:999px;font-weight:600;font-size:16px;background:#F4EFE6;color:#1C1C1A;margin:10px 0}.ok{color:#9CC3A6}.er{color:#F2B996}input{width:100%;box-sizing:border-box;background:transparent;border:0;border-bottom:1px solid #4A4B45;color:#F4EFE6;font-size:16px;padding:10px 2px;margin-bottom:8px}</style></head><body>
+<h1>Grabar la voz del video</h1>
+<p>Abre esta página en tu celular con buena señal. Toca <b>Grabar todas</b> y deja la pantalla prendida: graba una cada 20 segundos (unos 3 minutos en total). Lo grabado se guarda aunque cierres la página; si se corta, vuelve y toca «Grabar las que faltan». Escúchalas con ▶; si alguna suena rara, tócale ↻ para grabarla de nuevo. Al final toca <b>Enviar frases</b> y mándame el archivo por aquí.</p>
+<input id="cod" placeholder="Tu código de acceso (se llena solo si ya lo pusiste en la app)" autocomplete="off">
+<button class="g" id="go">Grabar todas</button><div id="ls"></div><button class="g" id="dl" hidden>Enviar frases</button><p id="msg"></p>
+<script>
+var L = [
+  { id: 'm01', t: 'Hola, soy Lía, de Mamá al Día. Te ayudo a ordenar la casa y el día de tus hijos, con solo hablar.' },
+  { id: 'm02', t: 'Dime tus citas como te salgan: la pediatra el jueves a las diez, natación los lunes y miércoles. Yo las agendo y te aviso antes.' },
+  { id: 'm03', t: 'Dime el remedio una sola vez y te aviso en cada dosis. También anoto la fiebre y los síntomas, para mostrárselos al pediatra.' },
+  { id: 'm04', t: 'Armo el menú de la semana según la edad de cada hijo, sus alergias y lo que no le gusta. Y te hago la lista de compras.' },
+  { id: 'm05', t: 'Cuéntame lo que compraste o pagaste, y ordeno tus gastos del mes. Además te digo si un precio está barato o caro.' },
+  { id: 'm06', t: 'Y si tienes las manos ocupadas, solo di: Hola Lía. Te escucho, te respondo y seguimos conversando.' },
+  { id: 'm07', t: 'Guarda parques, pediatras y terapias, y mira los lugares que recomiendan otras mamás.' },
+  { id: 'm08', t: 'Mamá al Día. La asistente que ordena la casa contigo. Empieza gratis, y los primeros diez días tienes todo incluido.' }
+];
+var R = {}, ctx = null, ultimo = '', db = null, corriendo = false;
+function $(i) { return document.getElementById(i); }
+try { var c0 = localStorage.getItem('mamaaldia-codigo'); if (c0) $('cod').value = c0; } catch (e) {}
+// Lo grabado se guarda en el celular: si se corta, no se pierde
+function abrir() { return new Promise(function (ok) { try { var q = indexedDB.open('lia-frases', 1); q.onupgradeneeded = function () { q.result.createObjectStore('f'); }; q.onsuccess = function () { db = q.result; ok(); }; q.onerror = function () { ok(); }; } catch (e) { ok(); } }); }
+function guarda(id, v) { try { db && db.transaction('f', 'readwrite').objectStore('f').put(v, id); } catch (e) {} }
+function carga() { return new Promise(function (ok) { if (!db) return ok(); var st = db.transaction('f').objectStore('f'), n = 0; L.forEach(function (x, i) { var q = st.get(x.id); q.onsuccess = function () { if (q.result && q.result.t === x.t) R[i] = q.result; if (++n === L.length) ok(); }; q.onerror = function () { if (++n === L.length) ok(); }; }); }); }
+function ac() { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); return ctx; }
+function espera(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function pinta() {
+  $('ls').innerHTML = L.map(function (x, i) { var r = R[i]; return '<div class="r"><em class="' + (r && r.ok ? 'ok' : r && r.er ? 'er' : '') + '">' + (r ? r.ok ? '✓' : r.er ? '✗' : '…' : '') + '</em><span>' + x.t + '</span><button data-p="' + i + '">▶</button><button data-r="' + i + '">↻</button></div>'; }).join('');
+  var n = Object.keys(R).filter(function (k) { return R[k].ok; }).length; $('dl').hidden = n < 1; $('dl').textContent = n < L.length ? 'Enviar las ' + n + ' grabadas' : 'Enviar frases';
+  $('msg').textContent = n + ' de ' + L.length + ' listas. ' + (ultimo || '');
+}
+function pide(i) {
+  return fetch('api/lia', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ codigo: $('cod').value.trim(), modo: 'voz', grabar: 1, texto: L[i].t }) })
+    .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j.status = r.status; return j; }); })
+    .catch(function () { return { status: 0 }; });
+}
+// Una por una, despacio, para no pasar el límite de Google
+function graba(i) {
+  R[i] = {}; pinta();
+  var intento = 0;
+  return (function va() {
+    return pide(i).then(function (j) {
+      if (j.audio) { R[i] = { ok: 1, t: L[i].t, audio: j.audio, rate: j.rate || 24000, mime: j.mime || '' }; guarda(L[i].id, R[i]); ultimo = ''; pinta(); return true; }
+      ultimo = j.status === 401 ? 'Revisa tu código.' : j.status === 0 ? 'Sin conexión, reintentando…' : (j.estado === 429 || j.status === 429) ? 'Google pide una pausa, espero un minuto…' : 'Reintentando…';
+      pinta(); if (j.status === 401 || ++intento >= 3) { R[i] = { er: 1 }; pinta(); return false; }
+      return espera(60000).then(va);
+    });
+  })();
+}
+function suena(j) {
+  var b = atob(j.audio), o = 0, rate = j.rate;
+  if (b.slice(0, 4) === 'RIFF') { rate = (b.charCodeAt(24) | b.charCodeAt(25) << 8 | b.charCodeAt(26) << 16) || rate; var p = b.indexOf('data', 12); o = p > 0 ? p + 8 : 44; }
+  var n = (b.length - o) >> 1, f = new Float32Array(n);
+  for (var i = 0; i < n; i++) { var v = b.charCodeAt(o + 2 * i) | (b.charCodeAt(o + 2 * i + 1) << 8); if (v >= 32768) v -= 65536; f[i] = v / 32768; }
+  var a = ac(), buf = a.createBuffer(1, n, rate); buf.getChannelData(0).set(f); var s = a.createBufferSource(); s.buffer = buf; s.connect(a.destination); s.start();
+}
+function pidePantalla() { try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(function () {}); } catch (e) {} }
+$('go').onclick = function () {
+  if (!$('cod').value.trim()) { $('msg').textContent = 'Escribe tu código de acceso primero.'; return; }
+  if (corriendo) return; corriendo = true; ac(); pidePantalla();
+  var q = L.map(function (_, i) { return i; }).filter(function (i) { return !(R[i] && R[i].ok); }), fallas = 0;
+  $('go').disabled = true; $('go').textContent = 'Grabando… deja la pantalla prendida';
+  (function sigue() {
+    var i = q.shift();
+    if (i === undefined || fallas >= 3) {
+      corriendo = false; $('go').disabled = false; $('go').textContent = 'Grabar las que faltan';
+      if (fallas >= 3) { ultimo = 'Google llegó a su límite por ahora. Lo grabado está guardado: vuelve en unas horas y toca «Grabar las que faltan».'; pinta(); }
+      return;
+    }
+    graba(i).then(function (ok) { fallas = ok ? 0 : fallas + 1; return espera(ok ? 21000 : 5000); }).then(sigue);
+  })();
+};
+$('ls').onclick = function (e) {
+  var b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.p != null && R[b.dataset.p] && R[b.dataset.p].ok) suena(R[b.dataset.p]);
+  if (b.dataset.r != null && !corriendo) { ac(); graba(+b.dataset.r); }
+};
+// Enviar: primero intenta compartir (WhatsApp, Drive, etc.). Si el celular no deja,
+// descarga el archivo y muestra un enlace para bajarlo a mano.
+function archivo() {
+  var o = []; L.forEach(function (x, i) { if (R[i] && R[i].ok) o.push({ id: x.id, t: x.t, rate: R[i].rate, mime: R[i].mime, audio: R[i].audio }); });
+  return new Blob([JSON.stringify(o)], { type: 'text/plain' });
+}
+function bajar(bl, sinClic) {
+  var u = URL.createObjectURL(bl), a = $('bajar');
+  if (!a) { a = document.createElement('a'); a.id = 'bajar'; a.className = 'g'; a.style.cssText = 'display:block;text-align:center;line-height:52px;text-decoration:none;border-radius:999px;background:#9CC3A6;color:#1C1C1A;font-weight:600;margin:10px 0'; $('dl').after(a); }
+  a.href = u; a.download = 'frases-lia.txt'; a.textContent = 'Descargar el archivo';
+  if (!sinClic) try { a.click(); } catch (e) {}
+  $('msg').textContent = 'Si no se bajó solo, toca «Descargar el archivo». Queda en Descargas como frases-lia.txt: mándamelo por el chat.';
+}
+$('dl').onclick = function () {
+  var bl = archivo(), f = null;
+  try { f = new File([bl], 'frases-lia.txt', { type: 'text/plain' }); } catch (e) {}
+  if (f && navigator.canShare && navigator.share) {
+    var ok = false; try { ok = navigator.canShare({ files: [f] }); } catch (e) {}
+    if (ok) { navigator.share({ files: [f], title: 'Frases de Lía' }).then(function () { $('msg').textContent = 'Listo, enviado.'; }).catch(function (e) { if (!e || e.name !== 'AbortError') bajar(bl); }); setTimeout(function () { if (!$('bajar')) bajar(bl, true); }, 1500); return; }
+  }
+  bajar(bl);
+};
+abrir().then(carga).then(pinta);
+</script></body></html>
