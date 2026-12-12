@@ -108,7 +108,7 @@ async function pedir(lista, cuerpo, key, maxMs) {
   return mejor || r;
 }
 const VOZ = process.env.LIA_VOZ || 'Despina';
-const ESTILOS = { serena: 'Di con voz cálida, serena y profesional, con acento latinoamericano neutro: ', corto: 'Di con voz cálida y serena, en español latinoamericano: ', calma: 'Read aloud in Latin American Spanish with a neutral Latin American accent (never Spain or Galician accent: pronounce c and z like s, use seseo), in a calm, warm, soothing and professional tone, at a natural pace: ' };
+const ESTILOS = { mama: 'Di en español latinoamericano neutro, como una mamá joven y ocupada que le habla a su celular con naturalidad, con energía y un poco apurada: ', serena: 'Di con voz cálida, serena y profesional, con acento latinoamericano neutro: ', corto: 'Di con voz cálida y serena, en español latinoamericano: ', calma: 'Read aloud in Latin American Spanish with a neutral Latin American accent (never Spain or Galician accent: pronounce c and z like s, use seseo), in a calm, warm, soothing and professional tone, at a natural pace: ' };
 const ESTILO = process.env.LIA_ESTILO || ''; // sin instrucción de tono: a veces la voz la leía en voz alta
 const VOCES = ['Sulafat', 'Vindemiatrix', 'Achernar', 'Despina', 'Gacrux', 'Erinome', 'Aoede', 'Callirrhoe', 'Kore', 'Leda', 'Autonoe'];
 // Consultas de salud (dolor, fiebre, remedios) a veces las bloquea el filtro por defecto: se deja solo el bloqueo de lo muy grave.

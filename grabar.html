@@ -13,7 +13,12 @@ var L = [
   { id: 'm05', t: 'Anotado en los gastos del mes. Vas bien con lo que tenías previsto.' },
   { id: 'm06', t: 'Es hora del jarabe de Sofi.' },
   { id: 'm07', t: 'Perfecto, lo marqué como hecho. Descansa, mañana te recuerdo lo que viene.' },
-  { id: 'm08', t: 'Mamá al Día. Tu día en orden, con solo hablar. Empieza gratis, y los primeros diez días tienes todo incluido.' }
+  { id: 'm08', t: 'Mamá al Día. Tu día en orden, con solo hablar. Empieza gratis, y los primeros diez días tienes todo incluido.' },
+  { id: 'a01', t: 'Lía, hoy tengo pediatra a las diez y natación a las cinco.', v: 'Autonoe', e: 'mama', quien: 'Ana' },
+  { id: 'a02', t: 'Sofi tuvo fiebre anoche, treinta y ocho grados.', v: 'Autonoe', e: 'mama', quien: 'Ana' },
+  { id: 'a03', t: '¿Qué cocino hoy?', v: 'Autonoe', e: 'mama', quien: 'Ana' },
+  { id: 'a04', t: 'Gasté ciento veinte en el súper.', v: 'Autonoe', e: 'mama', quien: 'Ana' },
+  { id: 'a05', t: 'Ya se lo di.', v: 'Autonoe', e: 'mama', quien: 'Ana' }
 ];
 var R = {}, ctx = null, ultimo = '', db = null, corriendo = false;
 function $(i) { return document.getElementById(i); }
@@ -25,12 +30,12 @@ function carga() { return new Promise(function (ok) { if (!db) return ok(); var 
 function ac() { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); return ctx; }
 function espera(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 function pinta() {
-  $('ls').innerHTML = L.map(function (x, i) { var r = R[i]; return '<div class="r"><em class="' + (r && r.ok ? 'ok' : r && r.er ? 'er' : '') + '">' + (r ? r.ok ? '✓' : r.er ? '✗' : '…' : '') + '</em><span>' + x.t + '</span><button data-p="' + i + '">▶</button><button data-r="' + i + '">↻</button></div>'; }).join('');
+  $('ls').innerHTML = L.map(function (x, i) { var r = R[i]; return '<div class="r"><em class="' + (r && r.ok ? 'ok' : r && r.er ? 'er' : '') + '">' + (r ? r.ok ? '✓' : r.er ? '✗' : '…' : '') + '</em><span>' + (x.quien ? '<b>' + x.quien + ':</b> ' : '') + x.t + '</span><button data-p="' + i + '">▶</button><button data-r="' + i + '">↻</button></div>'; }).join('');
   var n = Object.keys(R).filter(function (k) { return R[k].ok; }).length; $('dl').hidden = n < 1; $('dl').textContent = n < L.length ? 'Enviar las ' + n + ' grabadas' : 'Enviar frases';
   $('msg').textContent = n + ' de ' + L.length + ' listas. ' + (ultimo || '');
 }
 function pide(i) {
-  return fetch('api/lia', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ codigo: $('cod').value.trim(), modo: 'voz', grabar: 1, texto: L[i].t }) })
+  return fetch('api/lia', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ codigo: $('cod').value.trim(), modo: 'voz', grabar: 1, texto: L[i].t, voz: L[i].v, estilo: L[i].e }) })
     .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j.status = r.status; return j; }); })
     .catch(function () { return { status: 0 }; });
 }
