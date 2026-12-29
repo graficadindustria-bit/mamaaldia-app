@@ -101,7 +101,14 @@ var LIA_CORRIGE = (function () {
       re: /\b(historial|sintomas?|temperatura|fiebre|registro de salud)\b/, un: 'el registro', ninguno: 'registros de salud', n: function (h) { return h.text; }, todos: function () { return S.health; }, vivos: function () { return S.health.slice(-40); }, campos: ['fecha', 'hora'], pasado: 1, fecha: function (h) { return ymd(new Date(h.ts)); },
       extra: function (c, t, f, o) { var m; if (o && o.type === 'temp' && (m = /\b(3[5-9]|4[0-2])(?:[.,](\d)| (?:punto|coma|con) (\d))?\b/.exec(C.dig(t)))) { c.grados = parseFloat(m[1] + '.' + (m[2] || m[3] || 0)); delete c.hora; delete c.fecha; } }, masIA: ['grados'],
       etiqueta: function (h) { return 'el registro «' + corto(h.text, 50) + '» de ' + C.fechaTxt(ymd(new Date(h.ts))); },
-      aplicar: function (h, c) { if (c.nombre) h.text = c.nombre; if (+c.grados >= 34 && +c.grados <= 43) { h.type = 'temp'; h.value = +c.grados; h.text = 'Temperatura ' + String(h.value).replace('.', ',') + ' °C'; } if (c.fecha || c.hora) h.ts = Math.min(Date.now(), aTs(h.ts, c)); },
+      foto: function () { return S.meds.map(function (m) { return [m.id, m.given.slice()]; }); }, poner: function (h, f) { f.forEach(function (x) { var m = S.meds.filter(function (y) { return y.id === x[0]; })[0]; if (m) m.given = x[1].slice(); }); },
+      aplicar: function (h, c) {
+        if (c.nombre && h.type === 'dosis') { // era otro remedio: la dosis se quita del equivocado y se marca en el correcto
+          var de = S.meds.filter(function (m) { return m.id === h.med; })[0], a = S.meds.filter(function (m) { return medActive(m) && C.parecida(norm(m.name), norm(c.nombre)); })[0];
+          if (de) de.given = de.given.filter(function (g) { return g !== h.ts; }); if (a) a.given.push(h.ts); h.med = a ? a.id : undefined;
+          h.text = 'Le di ' + c.nombre;
+        } else if (c.nombre) h.text = c.nombre; if (+c.grados >= 34 && +c.grados <= 43) { h.type = 'temp'; h.value = +c.grados; h.text = 'Temperatura ' + String(h.value).replace('.', ',') + ' °C'; } if (c.fecha || c.hora) h.ts = Math.min(Date.now(), aTs(h.ts, c));
+      },
       resumen: function (h) { return h.text + ', ' + C.fechaTxt(ymd(new Date(h.ts))) + ' ' + C.horaTxt(hm(new Date(h.ts))); }, pregunta: '¿Cómo es lo correcto?'
     },
     nota: {

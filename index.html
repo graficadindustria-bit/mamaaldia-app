@@ -262,7 +262,7 @@ dialog h3{font-size:19px;margin-bottom:4px}
 <div id="toast" class="toast" hidden></div>
 <dialog id="dlg"><div class="in" id="dlgIn"></div></dialog>
 
-<script src="corregir.js?v=85"></script>
+<script src="oido.js?v=86"></script><script src="corregir.js?v=86"></script>
 <script>
 'use strict';
 /* ====================== utilidades ====================== */
@@ -563,7 +563,7 @@ function qtyTxt(x){const q=Math.round(x.q*100)/100;if(x.ab)return 'usa ~'+(q<1?M
 
 /* ====================== Lía: organizador ====================== */
 const WD='(lunes|martes|miercoles|jueves|viernes|sabados?|domingos?)';
-const MED_RE=/\b(ibuprofeno|paracetamol|acetaminofen|amoxicilina|azitromicina|cefalexina|dipirona|metamizol|salbutamol|loratadina|cetirizina|desloratadina|prednisolona|dexametasona|omeprazol|domperidona|ondansetron|suero oral|sales de rehidratacion|jarabe|antibiotico|antialergico|antigripal|vitamina \w+|vitaminas|hierro|zinc|nebulizacion(?:es)?|nebulizar|inhalador|pomada|crema|supositorio|remedio|medicamento|medicina|gotas)\b/;
+const MED_RE=/\b(ibuprofeno|paracetamol|acetaminofen|amoxicilina|azitromicina|cefalexina|dipirona|metamizol|salbutamol|loratadina|cetirizina|desloratadina|prednisolona|dexametasona|omeprazol|domperidona|ondansetron|suero oral|sales de rehidratacion|jarabe|antibiotico|antialergico|antigripal|vitamina [a-ek]\d{0,2}\b|vitaminas?|hierro|zinc|nebulizacion(?:es)?|nebulizar|inhalador|pomada|crema|supositorio|remedio|medicamento|medicina|gotas)\b/;
 const SYM_RE=/\b(fiebre|temperatura|tos|vomito|vomitos|vomitando|diarrea|mocos?|moquitos?|resfrio|resfriado|gripe|congestion|catarro|sarpullido|alergia|dolor de \w+|le duele \w+|decaid[oa])\b/;
 const EV_SALUD=/\b(cita|pediatra|doctor|doctora|medico|dentista|odontolog\w*|vacuna\w*|control|hospital|clinica|consulta|terapia|fonoaudiolog\w*|nutricionista|laboratorio|analisis)\b/;
 const EV_CLASE=/\b(clase|clases|natacion|ballet|musica|estimulacion|futbol|danza|kinder|guarderia|nido|taller|piscina|gimnasia|catequesis)\b/;
@@ -647,7 +647,7 @@ function organize(text,now=new Date()){text=monNorm(text);
  const out=[];const shopMarks=[];
  const sentences=text.replace(/\b(dra|dr|lic|sra|sr|ing)\./gi,'$1').split(/[\n;!?]+|\.(?!\d)|\s+(?:y\s+)?(?:tambien|ademas|despues|luego)\s+/i).map(s=>s.trim()).filter(s=>s.length>1);
  const kidN=norm(S.profile.kid||'');
- for(const orig of sentences){
+ for(const orig0 of sentences){const orig=OIDO.pedido(orig0);
   const n=norm(orig);let used=false;
   if(/^nota\s*:/i.test(orig.trim())){const tx=cap(orig.replace(/^\s*nota\s*:\s*/i,''));if(tx)out.push({kind:'notes',obj:{id:uid(),ts:now.getTime(),text:tx},label:'Nota',detail:tx,cls:'c-tarea',note:true});continue}
   const isKid=(kidN&&n.includes(kidN))||/\b(bebe|nena|nene|nina|nino|hija|hijo|la peque|el peque|mi peque|wawa|guagua)\b/.test(n);
@@ -672,7 +672,8 @@ function organize(text,now=new Date()){text=monNorm(text);
    if(!med&&dm){const w=/([a-zñ]{5,})\s+$/.exec(n.slice(0,dm.index));if(w&&!/^(darle|tomar|toma|dale|ponle|dosis|cada|sobre|tiene)$/.test(w[1]))nm=cap(w[1])}
    const dose=dm?dm[1].replace('.',',')+' '+dm[2].replace(/^cucharadit\w*/,'cucharadita'):'';
    const dd=/\b(?:por|durante)\s+(\d{1,2})\s+dias\b/.exec(n);let days=dd?+dd[1]:/una semana/.test(n)?7:/diez dias/.test(n)?10:null;
-   if(!every&&!days){nm=nm.replace(/^(vitamina )(\w)$/i,(x,a,b)=>a+b.toUpperCase());const tx='Le di '+nm.charAt(0).toLowerCase()+nm.slice(1)+(dose?' '+dose:'');
+   if(!every&&!days&&!/\b(di|dimos|dio|dieron|tomo|ya)\b/.test(n)&&(/\b(recuerda\w*|avisa\w*|acuerda\w*|tengo que|tenemos que|hay que|debo|toca|necesito)\b/.test(n)||parseTime(n)||parseDate(n,now).date)){ // todavía no se lo dio: es un pendiente, no una dosis
+   }else if(!every&&!days){nm=nm.replace(/^(vitamina )(\w)$/i,(x,a,b)=>a+b.toUpperCase());const tx='Le di '+nm.charAt(0).toLowerCase()+nm.slice(1)+(dose?' '+dose:'');
     out.push({kind:'health',obj:{id:uid(),ts:now.getTime(),type:'dosis',text:cap(tx),raw:orig},label:'Salud',detail:cap(tx)+' · anotado en su historial',cls:'c-med'});used=true}
    else{
    const t=parseTime(n.replace(/cada\s+\d+\s*(h|hs|hrs|horas?)/,''));let start=now.getTime();
@@ -717,7 +718,7 @@ function organize(text,now=new Date()){text=monNorm(text);
    const o={id:uid(),ts:now.getTime(),items,amount:amt};
    out.push({kind:'purchases',obj:o,label:'Compra',detail:(items.length?cap(items.join(', ')):'Compra')+(amt?' · '+bs(amt):''),cls:'c-comida',buy:items});continue}
   // por comprar
-  if(NEED_RE.test(n)){const m=NEED_RE.exec(n);const items=cleanItems(orig.slice(n.indexOf(m[0])+m[0].length));
+  if(NEED_RE.test(n)&&!(/\b(recuerda\w*|avisa\w*|acuerda\w*)\b/.test(n)&&parseTime(n))){const m=NEED_RE.exec(n);const items=cleanItems(orig.slice(n.indexOf(m[0])+m[0].length));
    if(items.length){for(const it of items){const mc=matchCat(it);if(mc.length){out.push({kind:'needCat',keys:mc,label:'A comprar',detail:cap(it)+' (ya estaba en tu lista, lo dejé pendiente)',cls:'c-comida'});continue}
     const o={id:uid(),n:cap(it),checked:false};out.push({kind:'extraShop',obj:o,label:'A comprar',detail:o.n,cls:'c-comida'})}continue}}
   // gustos de comida
@@ -734,13 +735,14 @@ function organize(text,now=new Date()){text=monNorm(text);
    let date=pd.date?ymd(pd.date):null;
    if(!date&&!pd.recur){const d=t?at(ymd(now),t):startDay(now);if(t&&d<now)d.setDate(d.getDate()+1);date=ymd(d)}
    let title=stripDT(orig);
+   if(title&&title.split(/\s+/).length>8)title=OIDO.titulo(title,10);
    if(!title||title.length<3)title={salud:'Cita médica',clase:'Clase',familia:'Compromiso familiar',mama:'Compromiso'}[cat||'mama'];
    const tr=timeRange(n);const o={id:uid(),title,cat:cat||(isKid?'familia':'mama'),who:isKid||cat==='clase'||/pediatra|vacuna/.test(n)?'kid':'mom',date,time:t,end:tr?tr.end:null,recur:pd.recur,remind:cat==='salud'?60:30,created:ymd(now)};
    const when=pd.recur?('Cada '+pd.recur.map(i=>DAYS[i].toLowerCase()).join(', ')):fmtDate(fromYmd(date));
    out.push({kind:'events',obj:o,label:{salud:'Cita',clase:'Clase',familia:'Compromiso',mama:'Para ti'}[o.cat],detail:title+' · '+when+(t?(o.end?' de '+t+' a '+o.end:' a las '+t):''),cls:'c-'+o.cat});continue}
   if(isTask||pd.explicit||t){
    let due=null;if(t||pd.date){const d=pd.date?new Date(pd.date):startDay(now);if(t){const [h,mm]=t.split(':');d.setHours(+h,+mm,0,0)}else d.setHours(9,0,0,0);if(!pd.date&&d<now)d.setDate(d.getDate()+1);due=d.getTime()}
-   const title=stripDT(orig)||cap(orig);
+   let title=stripDT(orig)||cap(orig);if(title.split(/\s+/).length>8)title=OIDO.titulo(title,10); // sin rodeos ni explicaciones
    const o={id:uid(),text:title,due,done:false,created:now.getTime()};
    out.push({kind:'tasks',obj:o,label:'Pendiente',detail:title+(due?' · '+fmtDate(new Date(due))+(t?' a las '+t:''):''),cls:'c-tarea'});continue}
   // nota
@@ -832,7 +834,6 @@ const CODE_KEY='mamaaldia-codigo';
 function aiCode(){try{return localStorage.getItem(CODE_KEY)||''}catch(e){return ''}}
 function setCode(c){try{if(c)localStorage.setItem(CODE_KEY,c);else localStorage.removeItem(CODE_KEY)}catch(e){}}
 /* ---- planes: Gratis, Pro y Familia ---- */
-const WA_PRO='59178794833';// número de WhatsApp para pagar el Pro (con código de país, solo números, ej. 5917xxxxxxx). Vacío: se pide el código a quien recomendó la app.
 const PLAN_KEY='mamaaldia-plan';
 function plan(){try{return JSON.parse(localStorage.getItem(PLAN_KEY)||'null')||{}}catch(e){return {}}}
 function setPlan(o){try{localStorage.setItem(PLAN_KEY,JSON.stringify(Object.assign(plan(),o)))}catch(e){}}
@@ -850,43 +851,24 @@ function planTxt(){const p=plan();if(!aiCode())return p.tipo==='vencido'?(p.prue
  if(p.tipo==='pro')return 'Pro'+(p.vence?' hasta el '+fmtDate(fromYmd(p.vence)):'');if(p.tipo==='creador')return 'Pro (creador)';return 'Pro (código de prueba)'}
 async function refreshPlan(){const c=aiCode();if(!c){prueba40();return}const p=plan();if(p.revisado===ymd(new Date()))return;
  try{const r=await fetch('/api/lia',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({codigo:c,modo:'probar'})});const j=await r.json().catch(()=>({}));
-  if(r.status===401){setCode('');setPlan({tipo:j.error==='vencido'?'vencido':'',prueba:!!j.prueba,vence:j.vence||''});if(j.error==='vencido')toast(j.prueba?'Terminó tu prueba gratis. Sigues con el plan Gratis; el Pro está en Ajustes › Planes':'Tu plan Pro venció. Renuévalo en Ajustes › Planes');render();return}
+  if(r.status===401){setCode('');setPlan({tipo:j.error==='vencido'?'vencido':'',prueba:!!j.prueba,vence:j.vence||''});if(j.error==='vencido')toast(j.prueba?'Terminó tu prueba gratis. Sigues con el plan Gratis, y todo lo que guardaste queda igual':'Tu plan Pro terminó. Sigues con el plan Gratis, y todo lo que guardaste queda igual');render();return}
   if(r.ok)setPlan({tipo:j.tipo,vence:j.vence||'',revisado:ymd(new Date())})}catch(e){}}
-function waPro(txt){return WA_PRO?'https://wa.me/'+WA_PRO+'?text='+encodeURIComponent(txt):''}
 function openPlanes(){const fila=(ok,t)=>`<div class="pl-it"><span>${ok?'✓':'·'}</span><span${ok?'':' class="muted"'}>${t}</span></div>`;
- dlg(`<h3>Planes de Mamá al Día</h3><div class="small muted">Tu plan ahora: <b>${esc(planTxt())}</b></div>
+ dlg(`<h3>Tu plan en Mamá al Día</h3><div class="small muted">Tu plan ahora: <b>${esc(planTxt())}</b></div>
  <div class="pl-fund">🎁 <b>Prueba completa:</b> toda mamá nueva tiene <b>10 días gratis</b> con todo lo del plan Pro.</div>
- <div class="pl-fund">🌸 <b>Mamás fundadoras:</b> las primeras 100 mamás tienen el plan Pro a <b>Bs 19 al mes</b>, para siempre.</div>
- <div class="pl-card"><div class="pl-h"><b>Gratis</b><span>Bs 0</span></div>
+ <div class="pl-card"><div class="pl-h"><b>Gratis</b></div>
   ${fila(1,'Agenda, remedios con avisos, menú, compras, gastos, precios y lugares')}${fila(1,'Lía básica: ordena lo que escribes')}${fila(1,'Después de la prueba: 10 mensajes por semana con Lía con IA')}${fila(1,'Hasta 2 hijos')}</div>
- <div class="pl-card on"><div class="pl-h"><b>Pro</b><span>Bs 29 al mes<br><small>o Bs 249 al año</small></span></div>
+ <div class="pl-card on"><div class="pl-h"><b>Pro</b></div>
   ${fila(1,'Todo lo del plan Gratis')}${fila(1,'Lía con IA todos los días (hasta 60 mensajes)')}${fila(1,'Notas de voz y "Hola Lía" con IA')}${fila(1,'Menú de la semana según la edad de cada hijo')}${fila(1,'Consulta de síntomas con foto')}${fila(1,'Hijos sin límite')}</div>
- <div class="pl-card"><div class="pl-h"><b>Familia</b><span>Bs 45 al mes<br><small>muy pronto</small></span></div>
-  ${fila(1,'Todo lo del plan Pro')}${fila(0,'La misma agenda en hasta 4 celulares: mamá, papá, abuela o niñera')}</div>
- <div class="small" style="margin-top:12px"><b>Cómo tener el plan Pro</b><br>1. Pagas con el QR desde la app de tu banco.<br>2. Tocas «Ya pagué» y mandas tu comprobante por WhatsApp.<br>3. Apenas confirmamos tu pago, el plan Pro se activa solo en tu celular.</div>
- <div class="dlg-act" style="flex-wrap:wrap">${pagoPend()?'<div class="tiny muted" style="width:100%">⏳ Estamos revisando tu pago. Tu plan Pro se activa solo apenas lo confirmemos.</div>':''}${WA_PRO&&plan().tipo!=='creador'?`<button class="btn" onclick="pagarDlg()">${plan().tipo==='pro'?'Renovar Pro':'Quiero Pro'}</button>`:''}<button class="btn ghost" onclick="askCode()">Ya tengo mi código</button><button class="btn ghost" onclick="closeDlg()">Cerrar</button></div>`)}
-/* ---- pago del Pro con QR: «Ya pagué» avisa por WhatsApp con un enlace para aprobar; la app recoge su código sola ---- */
-const PAGO_KEY='mamaaldia-pago-pend';let pagoPer='mes',pagoPre=null;
+ ${pagoPend()?'<div class="tiny muted" style="width:100%">⏳ Estamos revisando tu pago. Tu plan Pro se activa solo apenas lo confirmemos.</div>':aiCode()?'':'<div class="small muted" style="margin-top:12px">Por ahora no se pueden contratar planes nuevos. Te avisaremos aquí cuando esté disponible.</div>'}
+ <div class="dlg-act" style="flex-wrap:wrap"><button class="btn ghost" onclick="askCode()">Ya tengo mi código</button><button class="btn" onclick="closeDlg()">Cerrar</button></div>`)}
+/* ---- El pago con QR se quitó (el Pro se venderá por Google Play). Los pagos que ya estaban en revisión se activan solos al aprobarse ---- */
+const PAGO_KEY='mamaaldia-pago-pend';
 function pagoPend(){try{const p=JSON.parse(localStorage.getItem(PAGO_KEY)||'null');if(p&&p.t>Date.now()-30*864e5)return p;localStorage.removeItem(PAGO_KEY)}catch(e){}return null}
-async function pagarDlg(per){if(per)pagoPer=per;
- if(!pagoPre){dlg('<h3>Plan Pro</h3><div class="small muted">Cargando el precio…</div>');try{const r=await fetch('/api/pago',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({modo:'precio',dispositivo:devId()})});if(r.ok)pagoPre=await r.json()}catch(e){}
-  if(!pagoPre){dlg('<h3>Plan Pro</h3><div class="small muted">No pude cargar el precio. Revisa tu internet e inténtalo de nuevo.</div><div class="dlg-act"><button class="btn ghost" onclick="openPlanes()">Volver</button><button class="btn" onclick="pagarDlg()">Reintentar</button></div>');return}}
- const m=pagoPre[pagoPer];
- dlg(`<h3>Plan Pro${pagoPre.fundadora?' 🌸':''}</h3>${pagoPre.fundadora?'<div class="pl-fund">🌸 Eres de las <b>primeras 100 mamás</b>: tu precio de fundadora queda para siempre.</div>':''}
- <div class="seg" style="margin-top:10px"><button class="${pagoPer==='mes'?'on':''}" onclick="pagarDlg('mes')">Mensual · Bs ${pagoPre.mes}</button><button class="${pagoPer==='anio'?'on':''}" onclick="pagarDlg('anio')">Anual · Bs ${pagoPre.anio}</button></div>
- <div style="background:#fff;border-radius:18px;padding:14px;text-align:center;color:#2b2420;max-width:280px;margin:0 auto;box-shadow:0 6px 24px rgba(0,0,0,.08)"><img src="qr-pago.png" alt="QR de pago" style="width:100%;display:block;border-radius:8px"><b style="display:block;font-size:26px;margin-top:8px">Bs ${m}</b><span class="tiny" style="color:#7a6e66">Escanéalo con la app de tu banco</span></div>
- <a href="qr-pago.png" download="QR-Mama-al-Dia.png" class="small" style="display:block;text-align:center;margin-top:10px;color:var(--accent);font-weight:700">Guardar el QR en el celular</a>
- <div class="small" style="margin-top:10px">1. Paga <b>Bs ${m}</b> con este QR desde tu banco. Si estás en el mismo celular, guarda el QR y súbelo en la app de tu banco.<br>2. Toca <b>Ya pagué</b> y manda la foto del comprobante por WhatsApp.<br>3. Apenas confirmemos tu pago, <b>tu plan Pro se activa solo</b>. No tienes que escribir ningún código.</div>
- <div class="dlg-act"><button class="btn ghost" onclick="openPlanes()">Volver</button><button class="btn" onclick="yaPague()">Ya pagué</button></div>`)}
-async function yaPague(){const per=pagoPer,m=pagoPre[per],nom=(S&&S.profile&&S.profile.mom)||'';const w=window.open('about:blank','_blank');toast('Preparando tu aviso de pago…');let id='';
- try{const r=await fetch('/api/pago',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({modo:'solicitar',dispositivo:devId(),periodo:per,nombre:nom,codigo:aiCode()})});const j=await r.json().catch(()=>({}));if(r.ok&&j.id)id=j.id}catch(e){}
- const txt='Hola, pagué el plan Pro '+(per==='anio'?'anual':'mensual')+' de Mamá al Día (Bs '+m+'). Te envío el comprobante.'+(nom?'\nNombre: '+nom:'')+(id?'\n\nPara activarlo: https://espacio-al-dia.vercel.app/pro-admin.html?app=mamaaldia&aprobar='+id:'');
- const u=waPro(txt);if(w)w.location.href=u;else location.href=u;
- if(id){try{localStorage.setItem(PAGO_KEY,JSON.stringify({id,t:Date.now()}))}catch(e){}closeDlg();toast('Listo. Apenas confirmemos tu pago, tu plan Pro se activa solo')}}
 async function pagoRevisar(){const p=pagoPend();if(!p||document.hidden)return;
  try{const r=await fetch('/api/pago',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({modo:'estado',dispositivo:devId(),id:p.id})});const j=await r.json().catch(()=>({}));
   if(r.status===404){localStorage.removeItem(PAGO_KEY);return}
-  if(j.aprobada&&j.codigo){localStorage.removeItem(PAGO_KEY);setCode(j.codigo);setPlan({tipo:'pro',vence:j.vence,revisado:ymd(new Date()),prueba:false,agotada:''});pagoPre=null;
+  if(j.aprobada&&j.codigo){localStorage.removeItem(PAGO_KEY);setCode(j.codigo);setPlan({tipo:'pro',vence:j.vence,revisado:ymd(new Date()),prueba:false,agotada:''});
    dlg(`<h3>¡Tu plan Pro ya está activo! 🌸</h3><div class="small muted">Gracias por tu pago. Lía con IA te acompaña todos los días hasta el ${esc(fmtDate(fromYmd(j.vence)))}.</div><div class="dlg-act"><button class="btn" onclick="closeDlg()">¡Genial!</button></div>`);render()}}catch(e){}}
 setInterval(pagoRevisar,30000);document.addEventListener('visibilitychange',pagoRevisar);setTimeout(pagoRevisar,3000);
 // Solo creador: graba (una vez) la voz suave de cada paso del recorrido y muestra cuáles quedaron listos
@@ -908,9 +890,8 @@ function encuestaDlg(vista){const op=(n,v,t,tipo)=>`<label class="enc-op"><input
  <div class="enc-q">1. ¿Qué es lo que más usas?</div><div class="enc-ops">${op('usa','Lía','Lía','checkbox')}${op('usa','Agenda','Agenda','checkbox')}${op('usa','Remedios','Remedios','checkbox')}${op('usa','Menú','Menú','checkbox')}${op('usa','Compras y gastos','Compras y gastos','checkbox')}${op('usa','Lugares','Lugares','checkbox')}</div>
  <div class="enc-q">2. Cuando termine tu prueba, ¿pagarías el plan Pro?</div>${op('pg','Sí, Bs 29 al mes','Sí, Bs 29 al mes')}${op('pg','Sí, Bs 249 al año','Sí, Bs 249 al año')}${op('pg','Sí, pero a menor precio','Sí, pero a un precio menor')}${op('pg','No por ahora','No por ahora')}
  <div id="encMonto" hidden><div class="enc-q">¿Cuánto podrías pagar al mes?</div><div class="enc-ops">${op('mt','Bs 10','Bs 10')}${op('mt','Bs 15','Bs 15')}${op('mt','Bs 19','Bs 19')}${op('mt','Bs 25','Bs 25')}</div></div>
- <div class="enc-q">3. ¿Cómo te queda mejor pagar?</div><div class="enc-ops">${op('pm','QR del banco','QR del banco')}${op('pm','Tigo Money','Tigo Money')}${op('pm','Efectivo','Efectivo')}${op('pm','Otro','Otro')}</div>
- <div class="enc-q">4. ¿Te avisamos por WhatsApp cuando Mamá al Día esté en Play Store?</div><div class="enc-ops">${op('av','Sí','Sí, avísenme')}${op('av','No','No, gracias')}</div>
- <div class="enc-q">5. Tus datos</div><input class="inp" id="encNom" placeholder="Tu nombre" value="${esc(S.profile.mom||'')}" style="margin-top:6px">
+ <div class="enc-q">3. ¿Te avisamos por WhatsApp cuando Mamá al Día esté en Play Store?</div><div class="enc-ops">${op('av','Sí','Sí, avísenme')}${op('av','No','No, gracias')}</div>
+ <div class="enc-q">4. Tus datos</div><input class="inp" id="encNom" placeholder="Tu nombre" value="${esc(S.profile.mom||'')}" style="margin-top:6px">
  <input class="inp" id="encCel" type="tel" inputmode="numeric" placeholder="Tu celular (WhatsApp), ej. 71234567" maxlength="16" style="margin-top:6px">
  <input class="inp" id="encCiu" placeholder="Tu ciudad" value="${esc(S.profile.city||'')}" style="margin-top:6px">
  <textarea class="inp" id="encCom" rows="2" placeholder="¿Algo que te gustaría que mejore? (opcional)" style="margin-top:6px"></textarea>
@@ -1012,12 +993,16 @@ function marcaHecho(txt){setTimeout(()=>{try{pushSync(false)}catch(e){}},500);co
  const ds=ymd(new Date()),now=Date.now(),c=[];
  for(const t of S.tasks)if(!t.done&&(!t.due||Math.abs(t.due-now)<16*36e5))c.push({k:'t',o:t,txt:t.text,ts:t.due||now});
  for(const e of eventsOn(ds))if(!(e.hecho&&e.hecho[ds]))c.push({k:'e',o:e,txt:e.title,ts:e.time?at(ds,e.time).getTime():now});
- for(const m of S.meds)if(medActive(m)){const nx=medNext(m);if(nx&&nx<now+3*36e5)c.push({k:'m',o:m,txt:m.name,ts:nx})}
+ // si nombra un remedio, solo vale ese: nunca se marca la dosis de otro
+ const nomb=OIDO.remedios('tomar '+txt.replace(/\b(ya|le|se lo|se la|di|dimos|dio)\b/gi,' ')).filter(x=>!x.dudoso).map(x=>norm(x.nombre)).concat([...n.matchAll(new RegExp(MED_RE.source,'g'))].map(x=>x[1]).filter(x=>!/^(gotas|remedio|medicamento|medicina|jarabe|crema|antibiotico)$/.test(x)));
+ const act=S.meds.filter(medActive),mio=act.filter(m=>nomb.some(x=>CORREGIR.parecida(x,norm(m.name))));
+ for(const m of (nomb.length?mio:act)){const nx=medNext(m);if(nomb.length||(nx&&nx<now+3*36e5))c.push({k:'m',o:m,txt:m.name,ts:nomb.length?now:nx})}
+ if(nomb.length&&!mio.length&&!c.some(x=>nomb.some(y=>norm(x.txt).includes(y))))return null;
  let best=null,bs=0;for(const x of c){const xw=pal(norm(x.txt));let sc=xw.filter(w=>ws.has(w)||[...ws].some(v=>v.length>=4&&w.length>=4&&v.slice(0,3)===w.slice(0,3)&&(v.slice(0,4)===w.slice(0,4)||v.slice(0,3)==='pag'))).length;if(med&&(x.k==='m'?1.5:/medicament|remedio|jarabe|pastilla|dosis|gotas|antibiotic/.test(norm(x.txt))?2:0))sc+=x.k==='m'?1.5:2;sc-=Math.abs(x.ts-now)/(24*36e5);if(sc>bs){bs=sc;best=x}}
  if(!best||bs<0.9)return null;const o=best.o;
  if(best.k==='t'){o.done=true;return o.text}
  if(best.k==='e'){o.hecho=o.hecho||{};o.hecho[ds]=1;return o.title}
- o.given.push(now);S.health.push({id:uid(),kid:kidOf(o),ts:now,type:'dosis',text:'Dosis de '+o.name+(o.dose?' '+o.dose:'')});return 'Dosis de '+o.name}
+ o.given.push(now);{const h={id:uid(),kid:kidOf(o),ts:now,type:'dosis',text:'Dosis de '+o.name+(o.dose?' '+o.dose:''),med:o.id};S.health.push(h);LIA_CORRIGE.guardado('health',h)}return 'Dosis de '+o.name}
 function applyAI(j,fallbackText){
  try{const cr=CORREGIR.deIA(j.cambios);if(cr){j.respuesta=cr.decir;j.menu=null;j.ir=null;if(!(j.eventos||[]).length&&!(j.pendientes||[]).length&&!(j.precios||[]).length&&!(j.frases||[]).length&&!(j.hechos||[]).length&&!(j.hijos_cambios||[]).length){S.chat.push({id:uid(),from:'lia',ts:Date.now(),text:cr.decir});save();return cr.decir}}
   else if(CORREGIR.pide(fallbackText||'')&&CORREGIR.mentira(j.respuesta)&&!(j.eventos||[]).length&&!(j.pendientes||[]).length&&!(j.precios||[]).length&&!(j.frases||[]).length&&!(j.hechos||[]).length&&!(j.hijos_cambios||[]).length&&!j.menu)j.respuesta='No encontré qué cambiar, así que no toqué nada. Dime el nombre tal como lo anotaste y cómo debe quedar.'}catch(e){}
@@ -1071,45 +1056,83 @@ function liaLocalHaz(o){liaCalla();if(o.calla){S.chat.push({id:uid(),from:'lia',
  if(o.tab==='ajustes'){save();render();openSettings()}else{if(o.seg)foodSeg=o.seg;S.tab=o.tab;save();window.scrollTo(0,0);render()}speak(t)}
 /* ---- Conversación por voz con Lía (igual que Hilo al Día): escucha con paciencia, responde hablando y vuelve a escuchar ---- */
 const IPHONE=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-const vz={abierto:false,rec:null,juntado:'',espera:null,terminar:null,silencios:0,rapidas:0,hablando:false,vino:false};
+const vz={abierto:false,rec:null,juntado:'',espera:null,terminar:null,silencios:0,rapidas:0,hablando:false,fallas:0,sinRed:0,colgado:'',remedio:null,pregunto:false};
 function liaBoton(){if(SRc()&&!tourSnap){vz.abierto?vozCerrar():vozAbrir('')}else go('lia')}
 function vzEl(){let el=$('#voz');if(el)return el;el=document.createElement('div');el.id='voz';el.className='voz';el.hidden=true;
  el.innerHTML=`<button class="vz-x" onclick="vozCerrar()" aria-label="Cerrar">✕</button><div class="vz-est" id="vzEst">Lía te escucha</div><button class="vz-orb face" id="vzOrb" onclick="vozOrb()" aria-label="Ya terminé de hablar">${LIA}</button><div class="vz-said" id="vzSaid"></div><div class="vz-resp" id="vzResp"></div><div class="vz-pie" id="vzPie">Habla con calma, te espero. Toca a Lía cuando termines.</div><form class="vz-form" id="vzForm" hidden onsubmit="event.preventDefault();vozEnviar()"><input class="inp" id="vzTxt" autocomplete="off" placeholder="Escríbele a Lía…"><button class="btn sm">Enviar</button></form><div class="vz-acc"><button class="btn ghost sm" id="vzEsc" onclick="vozEscribir()">Prefiero escribir</button><button class="btn ghost sm" onclick="vozCerrar();go('lia')">Ver el chat</button></div>`;
  document.body.appendChild(el);return el}
-function vozReloj(){clearTimeout(vz.reloj);vz.reloj=setTimeout(()=>{if(!vz.abierto||vz.hablando||document.body.classList.contains('lia-piensa')||!$('#vzForm').hidden)return;const h=(vz.juntado||'').trim()||($('#vzSaid').textContent||'').replace(/…/g,'').trim();if(vz.rec&&h&&!vz.sinVoz)return;$('#vzSaid').innerHTML='<span class="m">Aquí estoy cuando me necesites.</span>';vozParar();vzEstado('','');(clearTimeout(vz.cierre),vz.cierre=setTimeout(()=>{if(vz.abierto&&!vz.hablando)vozCerrar()},1200))},8000)}
+// Último recurso: si pasan 25 s sin oír nada y el micrófono no avisó, se cierra sola. (Antes eran 8 y cortaba a quien estaba pensando.)
+function vozReloj(){clearTimeout(vz.reloj);vz.reloj=setTimeout(()=>{if(!vz.abierto||vz.hablando||document.body.classList.contains('lia-piensa')||!$('#vzForm').hidden)return;const h=(vz.juntado||'').trim()||($('#vzSaid').textContent||'').replace(/…/g,'').trim();if(vz.rec&&h&&!vz.sinVoz)return;vozParar();vozFin()},25000)}
 function vzEstado(t,c){const e=$('#vzEst');if(e)e.textContent=t;const b=document.body.classList;b.toggle('lia-oye',c==='oye');b.toggle('lia-piensa',c==='piensa')}
-function vozAbrir(texto,vino){clearTimeout(vz.cierre);wakeStop();liaCalla();vz.abierto=true;vz.silencios=0;vz.rapidas=0;const el=vzEl();el.hidden=false;$('#vzSaid').innerHTML='<span class="m">…</span>';$('#vzResp').textContent='';$('#vzForm').hidden=true;$('#vzEsc').hidden=false;$('#vzPie').hidden=false;
- if(texto&&texto.split(' ').length>1){vozProcesar(texto);return}vz.sinVoz=true;vozReloj();if(vino)setTimeout(()=>{if(vz.abierto&&!vz.rec)vozEscuchar()},600);else vozEscuchar()}
+function vozAbrir(texto,mic){clearTimeout(vz.cierre);if(mic)wakeSR=null;else wakeStop();vz.colgado='';vz.remedio=null;vz.pregunto=false;liaCalla();vz.abierto=true;vz.silencios=0;vz.rapidas=0;const el=vzEl();el.hidden=false;$('#vzSaid').innerHTML='<span class="m">…</span>';$('#vzResp').textContent='';$('#vzForm').hidden=true;$('#vzEsc').hidden=false;$('#vzPie').hidden=false;
+ if(texto&&texto.split(' ').length>1){vozProcesar(texto);return}vz.sinVoz=true;vozReloj();if(mic)vozEscuchar(false,mic);else vozEscuchar()}
 function vozCerrar(){vz.abierto=false;clearTimeout(vz.reloj);vozParar();liaCalla();vz.hablando=false;vzEstado('','');const el=$('#voz');if(el)el.hidden=true;setTimeout(()=>{try{wakeTick()}catch(e){}},800)}
 function vozParar(){clearTimeout(vz.espera);const r=vz.rec;vz.rec=null;vz.terminar=null;if(r){try{r.onend=null;r.abort()}catch(e){}}}
 // Tocar a Lía: si habla, se calla y te escucha; si escucha, «ya terminé»
 function vozOrb(){if(vz.hablando){liaCalla();vz.hablando=false;vz.sinVoz=true;vozReloj();vozEscuchar();return}if(vz.terminar){vz.terminar();return}if(!vz.rec&&!document.body.classList.contains('lia-piensa'))vozEscuchar()}
 function vozEscribir(){clearTimeout(vz.reloj);vozParar();vzEstado('Escríbele a Lía','');$('#vzForm').hidden=false;$('#vzEsc').hidden=true;$('#vzPie').hidden=true;$('#vzTxt').focus()}
 function vozEnviar(){const t=$('#vzTxt').value.trim();if(!t)return;$('#vzTxt').value='';vozProcesar(t)}
-function vozEscuchar(sigue){if(!vz.abierto||!SRc())return;vozParar();if(!$('#vzForm').hidden){vzEstado('Escríbele a Lía','');return}
- if(!sigue){vz.juntado='';clearTimeout(vz.espera)}vzEstado('Lía te escucha','oye');
- const r=vz.rec=new (SRc())();let final='',tmp='',tenia=false,hecho=false;const desde=Date.now(),pausa=2000;r.lang='es-BO';r.interimResults=true;r.continuous=true;r.maxAlternatives=1;
- const todo=()=>(vz.juntado+' '+final+' '+tmp).replace(/\s+/g,' ').trim();
- vz.terminar=()=>{if(hecho)return;hecho=true;clearTimeout(vz.espera);vz.terminar=null;const t=todo();vz.juntado='';try{r.onend=null;r.stop()}catch(e){}vz.rec=null;if(t){vz.silencios=0;vozProcesar(t)}else vozEscuchar()};
- r.onresult=e=>{tmp='';final='';for(let i=0;i<e.results.length;i++){if(e.results[i].isFinal)final+=' '+e.results[i][0].transcript;else tmp+=' '+e.results[i][0].transcript}
-  if(todo()){vz.sinVoz=false;clearTimeout(vz.reloj)}tenia=true;$('#vzSaid').innerHTML=esc(todo())+'<span class="m">…</span>';$('#vzResp').textContent='';
-  const corta=(()=>{try{const t0=todo();return t0.split(' ').length<=8&&!!liaLocal(t0)}catch(x){return false}})();
-  clearTimeout(vz.espera);vz.espera=setTimeout(()=>{if(vz.terminar)vz.terminar()},corta?800:pausa)};
- r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){hecho=true;vozEscribir();toast('Necesito permiso para el micrófono')}};
- r.onend=()=>{vz.rec=null;if(!vz.abierto||hecho)return;
-  if(tenia||vz.juntado){vz.juntado=todo();hecho=true;vozEscuchar(true);return} // el celular cortó: sigo escuchando
-  if(Date.now()-desde<2500&&++vz.rapidas<=6){hecho=true;setTimeout(()=>{if(vz.abierto&&!vz.rec&&!vz.hablando)vozEscuchar()},500);return}
-  vz.silencios++;if(vz.silencios>=2){hecho=true;$('#vzSaid').innerHTML='<span class="m">Aquí estoy cuando me necesites.</span>';vzEstado('','');(clearTimeout(vz.cierre),vz.cierre=setTimeout(()=>{if(vz.abierto&&!vz.hablando)vozCerrar()},1200))}
-  else{hecho=true;vozEscuchar()}};
- try{r.start()}catch(e){}
- setTimeout(function vigia(){if(hecho||vz.rec!==r)return;if(tenia){setTimeout(vigia,8000);return}try{r.abort()}catch(e){}if(!hecho&&r.onend)r.onend()},12000);
- if(sigue)vz.espera=setTimeout(()=>{if(vz.terminar)vz.terminar()},pausa)}
-function vozDecir(t,luego){vozParar();vz.hablando=true;vzEstado('Lía responde','');$('#vzResp').textContent=t;
+// Escucha con paciencia (oido.js decide cuánto esperar): más si la frase quedó a medias, y aprende el ritmo de cada persona.
+const LIA_OTROS=/^(lea|leah|lilia|liah|lidia|ria|dia|liza|lya)$/;// cómo oye a veces el celular «Lía»
+function vozFin(){vz.terminar=null;const c=vz.colgado?OIDO.completo(vz.colgado):'';vz.colgado='';if(c.split(' ').length>2){vozProcesar(c);return}
+ $('#vzSaid').innerHTML='<span class="m">Aquí estoy cuando me necesites.</span>';vzEstado('','');clearTimeout(vz.cierre);vz.cierre=setTimeout(()=>{if(vz.abierto&&!vz.hablando&&!vz.rec)vozCerrar()},1200)}
+function vozEscuchar(sigue,ya){if(!vz.abierto||!SRc())return;vozParar();if(!$('#vzForm').hidden){if(ya){try{ya.onend=null;ya.abort()}catch(e){}}vzEstado('Escríbele a Lía','');return}
+ if(sigue!==true)vz.juntado='';vzEstado('Lía te escucha','oye');
+ const r=vz.rec=ya||new (SRc())();let oido='',tenia=false,hecho=false,ultimo=0,error='';const desde=Date.now();r.lang='es-BO';r.interimResults=true;r.continuous=true;r.maxAlternatives=1;
+ const todo=()=>OIDO.une(vz.juntado,oido);
+ const pausa=()=>{const t=todo();let corta=false;try{corta=t.split(' ').length<=8&&!!liaLocal(t)}catch(x){}return OIDO.espera(t,{corta,responde:CORREGIR.espera()||!!vz.remedio||vz.pregunto})};
+ const contar=ms=>{clearTimeout(vz.espera);vz.espera=setTimeout(()=>{if(vz.terminar)vz.terminar()},ms)};
+ vz.terminar=()=>{if(hecho)return;hecho=true;clearTimeout(vz.espera);vz.terminar=null;const t=todo().trim();vz.juntado='';try{r.onend=null;r.onresult=null;r.stop()}catch(e){}vz.rec=null;if(t){vz.silencios=0;vozProcesar(t)}else if(ya)vozDecir('Dime, te escucho.',vozEscuchar);else vozEscuchar()};
+ r.onresult=e=>{let t=OIDO.junta(e.results);const ll=ya&&OIDO.llama(t,'lia',LIA_OTROS);if(ll)t=ll.resto;if(t===oido)return;
+  if(ultimo)OIDO.aprende(Date.now()-ultimo);ultimo=Date.now();oido=t;tenia=!!todo();vz.rapidas=vz.fallas=vz.sinRed=0;
+  if(tenia){vz.sinVoz=false;clearTimeout(vz.reloj);$('#vzSaid').innerHTML=esc(todo())+'<span class="m">…</span>';$('#vzResp').textContent=''}contar(tenia?pausa():2600)};
+ r.onerror=e=>{error=e.error;if(e.error==='not-allowed'||e.error==='service-not-allowed'){hecho=true;vozEscribir();toast('Necesito permiso para el micrófono')}};
+ r.onend=()=>{if(vz.rec===r)vz.rec=null;if(!vz.abierto||hecho)return;hecho=true;
+  if(todo()){vz.juntado=todo();vozEscuchar(true);return} // el celular cortó: sigo escuchando
+  if(error==='network'&&++vz.sinRed>=3){vz.sinRed=0;vozEscribir();toast('Sin internet no puedo oírte. Escríbeme aquí');return}
+  if(Date.now()-desde<2500&&++vz.rapidas<=8){setTimeout(()=>{if(vz.abierto&&!vz.rec&&!vz.hablando)vozEscuchar()},500);return}
+  vz.silencios++;if(vz.silencios<(vz.colgado||CORREGIR.espera()||vz.remedio?4:3))vozEscuchar();else vozFin()};
+ if(ya){r.onstart=r.onaudiostart=r.onsoundstart=r.onspeechstart=null;contar(2600);return}
+ OIDO.arranca(r,()=>{if(vz.rec===r)vz.rec=null;if(hecho||!vz.abierto)return;hecho=true; // el micrófono seguía ocupado: se intenta otra vez en vez de quedarse colgada
+  if(++vz.fallas<=6){setTimeout(()=>{if(vz.abierto&&!vz.rec&&!vz.hablando)vozEscuchar(!!vz.juntado)},300*vz.fallas);return}
+  vz.fallas=0;vz.terminar=null;vzEstado('No pude abrir el micrófono. Toca a Lía para probar otra vez','')});
+ setTimeout(function vigia(){if(hecho||vz.rec!==r)return;if(tenia){setTimeout(vigia,8000);return}try{r.abort()}catch(e){}setTimeout(()=>{if(!hecho&&r.onend)r.onend()},300)},12000);
+ if(sigue===true&&vz.juntado)contar(pausa())}
+function vozDecir(t,luego){vozParar();vz.hablando=true;vz.pregunto=/\?\s*$/.test(t);vzEstado('Lía responde','');$('#vzResp').textContent=t;
  speak(t,false,()=>{if(!vz.hablando)return;vz.hablando=false;if(luego&&vz.abierto){if(luego===vozEscuchar){vz.sinVoz=true;$('#vzSaid').innerHTML='<span class="m">…</span>';vozReloj()}setTimeout(luego,250)}})}
 function vozNombres(t){try{for(const k of kids()){const nk=norm(k.name||'');if(nk.length<3)continue;t=t.replace(/[A-Za-zÁÉÍÓÚáéíóúÑñÜü]+/g,w=>{const nw=norm(w);if(nw===nk)return w;if((nw===nk+'s'||nw===nk+'h'||(nw.length===nk.length&&nw.slice(0,-1)===nk.slice(0,-1)&&nk.length>=4)))return k.name;return w})}}catch(e){}return t}
-async function vozProcesar(t){t=vozNombres(t);clearTimeout(vz.reloj);vozParar();$('#vzSaid').textContent='«'+t+'»';$('#vzResp').textContent='';vzEstado('Lía está pensando','piensa');
+// Remedios dichos de corrido, con pausas y rodeos: cada uno con su nombre, su hora y cada cuánto. Lo que falta se pregunta, no se adivina.
+// Devuelve lo que responde Lía, o null si la frase no es (solo) de remedios.
+function remediosDe(t,yaEsta){const n=OIDO.norm(t),dice=(x,p)=>{if(!yaEsta)S.chat.push({id:uid(),from:'me',ts:Date.now(),text:t});S.chat.push({id:uid(),from:'lia',ts:Date.now(),text:x});vz.remedio=p||null;save();render();return x};
+ const alta=(nombre,dosis,horas,dias,hora,kid)=>{const ahora=Date.now();let ini=ahora;if(hora){const d=at(ymd(new Date()),hora);if(d.getTime()<ahora-6e5)d.setDate(d.getDate()+1);ini=d.getTime()}
+  const ya=S.meds.find(m=>medActive(m)&&kidOf(m)===kid&&CORREGIR.parecida(norm(m.name),norm(nombre)));
+  if(ya){ya.every=horas;if(dosis)ya.dose=dosis;if(dias)ya.days=Math.ceil((ahora-ya.start)/864e5-.01)+dias;if(hora){ya.prox=ini;if(!ya.given.length)ya.start=ini}LIA_CORRIGE.guardado('meds',ya);return 'Ya lo tenías, así que lo actualicé: '+LIA_CORRIGE.tipos.medicamento.resumen(ya)}
+  const o={id:uid(),kid,name:nombre,dose:dosis||'',every:horas,start:ini,days:dias||null,given:[],forKid:true,created:ahora};S.meds.push(o);LIA_CORRIGE.guardado('meds',o);return 'Anotado: '+LIA_CORRIGE.tipos.medicamento.resumen(o)};
+ const pend=(nombre,hora,kid,fecha)=>{let due=null;if(hora){const d=at(fecha||ymd(new Date()),hora);if(d.getTime()<Date.now()-6e5&&!fecha)d.setDate(d.getDate()+1);due=d.getTime()}const k=kids().length>1?kids().find(x=>x.id===kid):null;const o={id:uid(),text:'Dar '+nombre+(k&&k.name?' a '+k.name:''),due,done:false,created:Date.now()};S.tasks.push(o);LIA_CORRIGE.guardado('tasks',o);return o};
+ const p=vz.remedio;
+ if(p){vz.remedio=null;const f=OIDO.frecuencia(t)||(p.diaria&&/^(si|sip|claro|asi es|correcto|exacto|todos|cada dia|dale|ok|aja|siempre)\b/.test(n)?24:0),h=OIDO.hora(/^\d|^(la )?(una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce)\b/.test(n)?'a las '+t.replace(/^la /i,''):t);const md=OIDO.remedios('tomo '+p.m.nombre+' '+t)[0]||{};
+  const fuera=()=>{S.tasks=S.tasks.filter(x=>x.id!==p.id)};
+  if(f){fuera();return dice(alta(p.m.nombre,p.m.dosis||md.dosis,f,md.dias||p.m.dias,h||p.m.hora,p.kid))}
+  if(h&&!p.diaria){fuera();const o=pend(p.m.nombre,h,p.kid);p.m.hora=h;return dice('Te aviso a las '+h+'. ¿Se lo das todos los días a esa hora, o solo esa vez?',{m:p.m,id:o.id,kid:p.kid,diaria:true})}
+  if(/^(no|solo|una vez|una sola|cuando|si le|despues|luego)\b/.test(n))return dice(p.diaria?'Está bien, te aviso solo esa vez.':'Está bien, lo dejé en tus pendientes.')}
+ if(/^(no|era|eran|es|son|mejor|perdon|me equivoque)\b/.test(n))return null;
+ if(/\b(di|dimos|dio|termino|suspend\w*|san[oa]|cita|control|vacuna|compr\w*|gast\w*|pagu\w*|pagar|fiebre|tos|vomit\w*|diarrea|grados|alergi\w*|borra\w*|elimina\w*|cambia\w*|quita\w*|modific\w*|corrig\w*|deshaz|ya no|puedo|llamar|clase)\b/.test(n))return null;
+ const ms=OIDO.remedios(t.replace(/\b(dar(le|les)?|dale|ponerle)\b/gi,'tomar'));if(!ms.length||ms.some(m=>m.dudoso&&!m.horas&&!m.hora))return null;
+ const kid=kidFromText(t),dec=[];let q=null;
+ for(const m of ms){if(m.horas)dec.push(alta(m.nombre,m.dosis,m.horas,m.dias,m.hora,kid)+(m.sugiere?' Lo escribí como lo oí; si es '+m.sugiere+', dime: no, es '+m.sugiere+'.':''));
+  else if(m.hora){let f='';try{const d=/\b(manana|pasado|lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b/.test(n.replace(/(de|en|por) la manana/g,''))?parseDate(n).date:null;if(d)f=ymd(d)}catch(e){}const o=pend(m.nombre,m.hora,kid,f);dec.push('Te aviso para darle '+m.nombre+' a las '+m.hora+'.');q=q||{m,id:o.id,kid,diaria:true}}
+  else{const o=pend(m.nombre,'',kid);q=q||{m,id:o.id,kid}}}
+ return dice((dec.join(' ')+(q?' ¿'+(q.diaria?q.m.nombre+' se lo das todos los días a esa hora, o solo esa vez?':'A qué hora o cada cuánto le das '+q.m.nombre+'?'):'')).trim(),q)}
+async function vozProcesar(t){clearTimeout(vz.reloj);vozParar();const crudo=t;t=OIDO.sinSaludo(t,'lia',LIA_OTROS);
+ if(vz.colgado){t=/^(nada|ya nada|olvidalo|nada mas|dejalo|eso nomas|no)$/.test(OIDO.norm(t))?OIDO.completo(vz.colgado):OIDO.une(vz.colgado,t);vz.colgado='';if(!t){vozDecir('Está bien. Aquí estoy.',vozEscuchar);return}}
+ $('#vzSaid').textContent='«'+(t||crudo)+'»';
+ if(!t){vozDecir('Dime, te escucho.',vozEscuchar);return} // solo dijo «Hola Lía»
+ if(OIDO.soloEspera(t)){vz.silencios=0;vozDecir('Con calma, te espero.',vozEscuchar);return}
+ t=OIDO.alFrente(t);{const f=CORREGIR.espera()||vz.remedio?'':OIDO.falta(t);if(f){vz.colgado=t;vozDecir(f,vozEscuchar);return}} // frase cortada: se pregunta qué falta, no se guarda a medias
+ t=vozNombres(OIDO.arregla(t));$('#vzSaid').textContent='«'+t+'»';$('#vzResp').textContent='';vzEstado('Lía está pensando','piensa');
  const n=norm(t).replace(/[¿?¡!.,;:]/g,' ').replace(/\s+/g,' ').trim().replace(/^(no\s+)?(lia|lea|ok|ya|bueno|listo)\s+/,'');
  if(!CORREGIR.espera()&&n.split(' ').length<=5&&/^(gracias|muchas gracias|eso es todo|eso seria todo|nada mas|chau|chao|adios|hasta luego|hasta manana|buenas noches)\b/.test(n)){vozDecir('Con gusto. Aquí estoy cuando me necesites.',vozCerrar);return}
+ {const c=remediosDe(t);if(c){vozDecir(c,vozEscuchar);return}}
  {const c=LIA_CORRIGE.contesta(t);if(c){vozDecir(c.decir,vozEscuchar);return}}
  if(HECHO_RE.test(norm(t))&&n.split(' ').length<=25){let r=marcaHecho(t);if(!r&&/\b(medicament|remedio|jarabe|pastilla|dosis|gotas|antibiotic)/.test(norm(t))&&!/\bcada\s+\d|\bpor\s+\d+\s+dias|veces al dia/.test(norm(t))){S.health.push({id:uid(),kid:kidFromText(t),ts:Date.now(),type:'dosis',text:'Le di el medicamento'});r='la dosis de ahora, en su historial de Salud'}if(r){save();render();S.chat.push({id:uid(),from:'me',ts:Date.now(),text:t},{id:uid(),from:'lia',ts:Date.now(),text:'Listo, lo marqué como hecho: '+r+'.'});save();vozDecir('Listo, lo marqué como hecho: '+r+'.',vozEscuchar);return}}
  const lo=liaLocal(t);
@@ -1125,12 +1148,12 @@ async function vozProcesar(t){t=vozNombres(t);clearTimeout(vz.reloj);vozParar();
 async function talk(v,opts={}){
  const img=pendImg;pendImg=null;aiCode.was=!!aiCode();
  S.chat.push({id:uid(),from:'me',text:v,img:img&&img.thumb,ts:Date.now()});const inp=$('#ci');if(inp)inp.value='';const qa=$('#qa');if(qa)qa.value='';
- if(!img&&!opts.voz&&LIA_CORRIGE.contesta(v,true)){render();speakLast();return}
+ if(!img&&!opts.voz&&(remediosDe(v,true)||LIA_CORRIGE.contesta(v,true))){render();speakLast();return}
  if(!pendImg&&!img){if(HECHO_RE.test(norm(v))&&!opts.voz){const r=marcaHecho(v);if(r){S.chat.push({id:uid(),from:'lia',ts:Date.now(),text:'Listo, lo marqué como hecho: '+r+'.'});save();render();speakLast();return}}const lo=liaLocal(v);if(lo&&!(lo.nada&&(aiCode()||pruebaOk()))){liaLocalHaz(lo);return}}
- if(!aiCode()&&!pruebaOk()){if(menuBasico(v)){render();if(opts.speak)speakLast();return}if(/\b(consejo|consejos|aconsej\w*|gu[ií]ame|orient\w*|qu[eé] (hago|le doy|puedo hacer)|es normal|me preocupa|ayudame con|ay[uú]dame con)\b/i.test(v)){S.chat.push({id:uid(),from:'lia',ts:Date.now(),text:'Para darte consejos y guías (también con fotos) necesito estar en modo Lía con IA. Esta semana ya usaste tus mensajes de prueba: con el plan Pro me tienes todos los días (míralo en Ajustes › Planes). Si ya tienes código, toca "Activar Lía con IA". Mientras tanto, si es urgente, llama a tu pediatra.'});save();render();return}liaReply(v);render();if(opts.speak)speakLast();return}
+ if(!aiCode()&&!pruebaOk()){if(menuBasico(v)){render();if(opts.speak)speakLast();return}if(/\b(consejo|consejos|aconsej\w*|gu[ií]ame|orient\w*|qu[eé] (hago|le doy|puedo hacer)|es normal|me preocupa|ayudame con|ay[uú]dame con)\b/i.test(v)){S.chat.push({id:uid(),from:'lia',ts:Date.now(),text:'Para darte consejos y guías (también con fotos) necesito estar en modo Lía con IA. Esta semana ya usaste tus mensajes de prueba: el lunes tienes otros 10. Si ya tienes código, toca "Activar Lía con IA". Mientras tanto, si es urgente, llama a tu pediatra.'});save();render();return}liaReply(v);render();if(opts.speak)speakLast();return}
  typingOn();busy=true;
- try{const j=await liaAsk2(Object.assign({texto:v},img?{imagen:img.full,imgMime:'image/jpeg'}:{}));typingOff();applyAI(j,v);if(j.plan==='gratis'&&j.restantes<=3){const m=S.chat[S.chat.length-1];if(m&&m.from==='lia'){m.extra=(m.extra?m.extra+'\n':'')+(j.restantes>0?(j.restantes===1?'Te queda 1 mensaje':'Te quedan '+j.restantes+' mensajes')+' con Lía con IA esta semana.':'Usaste tus 10 mensajes con Lía con IA de esta semana. Con el plan Pro me tienes todos los días.');save()}}}
- catch(e){typingOff();if(menuBasico(v)){render();return}liaReply(v);const m=S.chat[S.chat.length-1];if(m&&e.message==='limite-prueba')m.extra=(m.extra?m.extra+'\n':'')+'Ya usaste tus 10 mensajes de prueba con IA de esta semana, así que lo ordené con la Lía básica. Con el plan Pro me tienes todos los días: míralo en Ajustes › Planes.';else if(m&&e.message==='vencido')m.extra=(m.extra?m.extra+'\n':'')+(plan().prueba?'Terminó tu prueba gratis':'Tu plan Pro venció')+', así que lo ordené con la Lía básica. Mira el plan Pro en Ajustes › Planes.';else if(m&&e.message!=='codigo')m.extra=(m.extra?m.extra+'\n':'')+'(Sin conexión con la IA: lo ordené con la Lía básica.)'+errTxt(e);if(e.message==='codigo'&&aiCode.was)toast('Tu código de IA ya no es válido');save()}
+ try{const j=await liaAsk2(Object.assign({texto:v},img?{imagen:img.full,imgMime:'image/jpeg'}:{}));typingOff();applyAI(j,v);if(j.plan==='gratis'&&j.restantes<=3){const m=S.chat[S.chat.length-1];if(m&&m.from==='lia'){m.extra=(m.extra?m.extra+'\n':'')+(j.restantes>0?(j.restantes===1?'Te queda 1 mensaje':'Te quedan '+j.restantes+' mensajes')+' con Lía con IA esta semana.':'Usaste tus 10 mensajes con Lía con IA de esta semana. El lunes tienes otros 10; mientras tanto te sigo ordenando todo.');save()}}}
+ catch(e){typingOff();if(menuBasico(v)){render();return}liaReply(v);const m=S.chat[S.chat.length-1];if(m&&e.message==='limite-prueba')m.extra=(m.extra?m.extra+'\n':'')+'Ya usaste tus 10 mensajes de prueba con IA de esta semana, así que lo ordené con la Lía básica. El lunes tienes otros 10.';else if(m&&e.message==='vencido')m.extra=(m.extra?m.extra+'\n':'')+(plan().prueba?'Terminó tu prueba gratis':'Tu plan Pro terminó')+', así que lo ordené con la Lía básica.';else if(m&&e.message!=='codigo')m.extra=(m.extra?m.extra+'\n':'')+'(Sin conexión con la IA: lo ordené con la Lía básica.)'+errTxt(e);if(e.message==='codigo'&&aiCode.was)toast('Tu código de IA ya no es válido');save()}
  busy=false;render();if(!opts.voz)speakLast()}
 let lastVoice=null;
 function retryVoice(id){const v=lastVoice;S.chat=S.chat.filter(m=>m.id!==id);if(!v){toast('Graba la nota otra vez');render();return}lastVoice=null;const old=S.chat.find(m=>m.id===v.meId);if(old)S.chat=S.chat.filter(m=>m!==old);talkVoice(v.blob,v.secs)}
@@ -1140,7 +1163,7 @@ async function talkVoice(blob,secs){const img=pendImg;pendImg=null;espera();
  const me={id:uid(),from:'me',text:'🎤 Nota de voz ('+secs+' s)',img:img&&img.thumb,ts:Date.now()};S.chat.push(me);lastVoice={blob,secs,meId:me.id};S.tab='lia';typingOn();busy=true;
  try{const b64=await new Promise((ok,ko)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(',')[1]);fr.onerror=ko;fr.readAsDataURL(blob)});
   const j=await liaAsk2(Object.assign({audio:b64,mime:blob.type||'audio/webm'},img?{imagen:img.full,imgMime:'image/jpeg'}:{}));typingOff();
-  lastVoice=null;if(j.transcripcion)me.text='🎤 '+j.transcripcion;if(!img&&j.transcripcion&&LIA_CORRIGE.contesta(j.transcripcion,true)){busy=false;save();render();speakLast();return}const lo=!img&&liaLocal(j.transcripcion||'');if(lo){busy=false;liaLocalHaz(lo);return}applyAI(j,j.transcripcion||'');}
+  lastVoice=null;if(j.transcripcion)me.text='🎤 '+j.transcripcion;if(!img&&j.transcripcion&&(remediosDe(j.transcripcion,true)||LIA_CORRIGE.contesta(j.transcripcion,true))){busy=false;save();render();speakLast();return}const lo=!img&&liaLocal(j.transcripcion||'');if(lo){busy=false;liaLocalHaz(lo);return}applyAI(j,j.transcripcion||'');}
  catch(e){typingOff();me.text='🎤 Nota de voz ('+secs+' s)';S.chat.push({id:uid(),from:'lia',ts:Date.now(),retry:e.message!=='codigo',text:e.message==='no-entendi'?'No alcancé a entender bien tu nota de voz. ¿Me la repites un poquito más cerca del celular, o me la escribes? Si quieres, toca Reintentar.':'Ay, no pude escuchar tu nota de voz'+(e.message==='codigo'?' porque tu código de IA no es válido.':'. Toca Reintentar y la vuelvo a enviar, sin grabarla de nuevo.'),extra:errTxt(e).trim()||undefined});}
  busy=false;save();render();speakLast()}
 
@@ -1262,11 +1285,10 @@ function wakeTick(){try{talkCheck()}catch(e){}
  const g=new (SRc())();wakeSR=g;g.t0=Date.now();g.lang='es-BO';g.continuous=true;g.interimResults=true;
  g.onstart=g.onaudiostart=()=>{g.on=true};g.onsoundstart=g.onspeechstart=()=>{g.ev=Date.now()};
  g.onresult=ev=>{g.ev=Date.now();let t='';for(let i=ev.resultIndex;i<ev.results.length;i++)t+=' '+ev.results[i][0].transcript;
-  const nt=norm(t),m=/\b(hola|ola|oye|hey)\s*,?\s*(lia|lea|leah|lilia|liah)\b/.exec(nt);
-  if(m){const fin=ev.results[ev.results.length-1].isFinal;const resto=fin?(nt.length===t.length?t:nt).slice(nt.indexOf(m[0])+m[0].length).replace(/^[\s,.:]+/,'').trim():'';wakeHit(resto)}};
+  if(OIDO.llama(t,'lia',LIA_OTROS)&&!rec&&!busy){const h=g.onresult;vozAbrir('',g);if(vz.rec===g&&g.onresult!==h)g.onresult(ev)}}; // se sigue con el mismo micrófono: no se pierde lo que diga enseguida
  g.onerror=ev=>{if(ev.error==='not-allowed'||ev.error==='service-not-allowed'){S.wake=false;save();toast('Sin permiso de micrófono para "Hola Lía"')}else if(ev.error!=='no-speech'&&ev.error!=='aborted')wakeWait=Date.now()+3000};
  g.onend=()=>{if(wakeSR===g)wakeSR=null};
- try{g.start()}catch(e){wakeSR=null}}
+ OIDO.arranca(g,()=>{if(wakeSR===g)wakeSR=null;wakeWait=Date.now()+1500})}
 function wakeHit(resto){wakeStop();if(rec||busy)return;if(SRc()){vozAbrir(resto||'',true);return}try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}ctxOn();chime();if(S.tab!=='lia'){S.tab='lia';save();render()}
  setTimeout(()=>{if(rec||busy)return;rec={src:'ci',btn:null,x0:0,t0:Date.now(),held:false,locked:true,auto:true,cancel:false,final:'',interim:''};recBar();rec.timer=setInterval(recBar,250);
   if(aiCode()&&canAudio())startAudio();else{startSR();autoStopSR(rec)}},450)}
@@ -1274,9 +1296,9 @@ function autoStop(r,st){try{const a=ctxOn();const src=a.createMediaStreamSource(
  let heard=false,loud=Date.now();const t0=Date.now();
  const iv=setInterval(()=>{if(rec!==r||r.done){clearInterval(iv);try{src.disconnect()}catch(e){}return}an.getByteTimeDomainData(buf);let q=0;for(let i=0;i<buf.length;i++){const v=(buf[i]-128)/128;q+=v*v}const rms=Math.sqrt(q/buf.length);
   if(rms>0.035){if(Date.now()-t0>250)heard=true;loud=Date.now()}
-  if(heard&&Date.now()-loud>1800){clearInterval(iv);finishRec(false)}else if(!heard&&Date.now()-t0>8000){clearInterval(iv);finishRec(true)}},100)}catch(e){}}
+  if(heard&&Date.now()-loud>4500){clearInterval(iv);finishRec(false)}else if(!heard&&Date.now()-t0>8000){clearInterval(iv);finishRec(true)}},100)}catch(e){}}
 function autoStopSR(r){let last='',t=Date.now();const iv=setInterval(()=>{if(rec!==r||r.done){clearInterval(iv);return}const now=(r.final+' '+r.interim).trim();if(now!==last){last=now;t=Date.now()}
- if(now&&Date.now()-t>1800){clearInterval(iv);finishRec(false)}else if(!now&&Date.now()-t>8000){clearInterval(iv);finishRec(true)}},200)}
+ if(now&&Date.now()-t>OIDO.espera(now)){clearInterval(iv);finishRec(false)}else if(!now&&Date.now()-t>8000){clearInterval(iv);finishRec(true)}},200)}
 setInterval(wakeTick,1500);
 // Al volver a la app (después de un rato en otra cosa o con la pantalla apagada): despertamos el audio y la escucha desde cero
 function wakeRevive(){if(document.hidden)return;wakeStop();wakeWait=0;try{ctxOn()}catch(e){}setTimeout(wakeTick,300)}
@@ -1963,6 +1985,6 @@ setInterval(()=>{if(S&&S.profile.mom){tick();if(S.tab==='hoy'&&!rec&&!busy&&!$('
 setTimeout(tick,1500);setTimeout(prefetchHello,2500);setTimeout(refreshPlan,1500);
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
-<script src="corregir-mama.js?v=85"></script>
+<script src="corregir-mama.js?v=86"></script>
 </body>
 </html>
