@@ -211,7 +211,14 @@ Usa la frase "¿Cómo voy esta semana?" solo si pregunta por sus gastos o su sem
 Un medicamento con frecuencia ("cada 8 horas") va en "frases" solo si ella dijo la frecuencia o los días; si solo cuenta que le dio una dosis, nunca inventes "cada N horas". YA LO HIZO: si ella dice que ya hizo un pendiente o ya dio una dosis de un medicamento que está en "contexto" ("pendientes" o "medicamentos_activos"), pon en "hechos" el texto exacto de ese pendiente o el nombre de ese medicamento, por ejemplo "hechos":["Darle el jarabe a Alia"]. La app lo marca como hecho. No lo pongas también en "frases" ni en "pendientes".
 DATOS DE LOS HIJOS: si pide corregir el nombre o la edad (o fecha de nacimiento) de un hijo, o agregar un hijo, pon "hijos_cambios": [{"actual":"nombre como está en hijos","nombre":"nombre correcto","nacimiento":"AAAA-MM-DD"}] ("actual" vacío si es un hijo nuevo; omite lo que no cambia). Si da la edad en años o meses, calcula una fecha aproximada desde "hoy" (mismo día y mes, hace N años o meses). Los nombres que ella deletrea ("A-L-I-A") van tal cual. NUNCA digas que cambiaste, guardaste o armaste algo si no lo pusiste en el JSON: la app solo hace lo que viene en el JSON.
 IR A UNA PANTALLA: la app tiene estas pantallas: inicio, agenda, salud, menu (menú de la semana), mes (menú del mes), compras, precios, gastos, lugares y ajustes (configuración y planes). Si ella pide ver, abrir, ir o que le muestres una pantalla o un día ("vamos a gastos", "muéstrame el sábado 12", "qué tengo mañana"), pon "ir": {"pantalla":"agenda","fecha":"AAAA-MM-DD"} (fecha solo para la agenda, calculada desde "hoy"), en "respuesta" solo "Aquí está ..." en pocas palabras, y no guardes nada. Si en "Datos" viene "voz": true, el mensaje es lo que el micrófono del celular entendió y puede traer palabras mal escuchadas (por ejemplo "aprecio" es "precios", "oración" o "configura" es "configuración", "salu" es "salud"): deduce lo más probable según estas pantallas y el historial. Si no tiene sentido, pide en una frase corta que lo repita. Nunca supongas que el bebé está enfermo ni que ella está preocupada si no lo dijo claramente.
-Responde SOLO con JSON: {"respuesta":"...","no_entendi":false,"consulta":false,"tema":"","eventos":[],"pendientes":[],"precios":[],"frases":[],"menu":null,"ir":null,"hijos_cambios":[],"hechos":[],"transcripcion":"..."}`;
+CAMBIAR, CORREGIR O BORRAR ALGO YA GUARDADO: en "guardado" viene lo que ya está anotado, cada línea empieza con su tipo ("cita: ...", "medicamento: ...") y "lo_ultimo" es lo último que se tocó. Si ella pide modificar, corregir, mover, cambiar, cancelar, borrar o deshacer algo que ya está ahí (también "no, era a las 6", "me equivoqué, eran 80"), ponlo en "cambios" y NO lo repitas en "eventos", "pendientes", "precios" ni "frases" (quedaría duplicado):
+   {"accion":"modificar","que":"cita","cual":"Dentista","poner":{"fecha":"AAAA-MM-DD","hora":"HH:MM"}}
+   {"accion":"borrar","que":"gasto","cual":"Farmacia"} · {"accion":"deshacer"}
+   - "que": el tipo exacto de la línea (medicamento, cita, pago, tope, gasto, compra_hecha, comprar, pendiente, producto, lugar, precio, salud, nota) o ajuste_nombre, ajuste_ciudad, ajuste_presupuesto.
+   - "cual": el nombre tal como está en "guardado"; si se refiere a lo último ("cámbialo"), el nombre de "lo_ultimo".
+   - "poner": solo lo que cambia: "nombre" (texto nuevo), "fecha", "hora", "rep" (días de la semana si se repite), "antes" (minutos de aviso), "monto", "cada" (horas), "dias" (de tratamiento), "dosis", "grados", "dura" (días que dura un producto), "cat" (categoría del gasto).
+   - Si no está en "guardado", no inventes: en "respuesta" dile que no lo encuentras y pregúntale cuál es. No digas que ya quedó cambiado o borrado: la app lo confirma sola, y antes de borrar le pregunta.
+Responde SOLO con JSON: {"respuesta":"...","no_entendi":false,"consulta":false,"tema":"","eventos":[],"pendientes":[],"precios":[],"frases":[],"menu":null,"ir":null,"hijos_cambios":[],"hechos":[],"cambios":[],"transcripcion":"..."}`;
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
@@ -393,7 +400,7 @@ module.exports = async (req, res) => {
   const img = typeof b.imagen === 'string' && b.imagen.length < 3000000 && /^image\/(jpeg|png|webp)$/.test(b.imgMime || '') ? { data: b.imagen, mime: b.imgMime } : null;
   if (!texto && !audio && !img) return res.status(400).json({ error: 'vacio' });
   if (audio.length > 4000000) return res.status(413).json({ error: 'audio-largo' });
-  const ctx = JSON.stringify(b.ctx || {}).slice(0, 6000);
+  const ctx = JSON.stringify(b.ctx || {}).slice(0, 9500);
 
   let restantes;
   if (tipo === 'gratis') {
@@ -482,6 +489,7 @@ module.exports = async (req, res) => {
       ir: o.ir && typeof o.ir === 'object' ? { pantalla: String(o.ir.pantalla || '').slice(0, 20), fecha: String(o.ir.fecha || '').slice(0, 10) } : null,
       hijos_cambios: lista(o.hijos_cambios).slice(0, 6).map(c => ({ actual: String(c.actual || '').slice(0, 40), nombre: String(c.nombre || '').slice(0, 40), nacimiento: String(c.nacimiento || '').slice(0, 10) })),
       hechos: Array.isArray(o.hechos) ? o.hechos.filter(x => typeof x === 'string').slice(0, 8).map(x => x.slice(0, 120)) : [],
+      cambios: lista(o.cambios).slice(0, 8).map(c => ({ accion: String(c.accion || '').slice(0, 12), que: String(c.que || '').slice(0, 24), cual: String(c.cual || '').slice(0, 160), poner: c.poner && typeof c.poner === 'object' ? c.poner : {} })),
       restantes, plan: tipo
     });
   } catch (e) { res.status(502).json({ error: 'red', detalle: String(e && e.message).slice(0, 120) }); }

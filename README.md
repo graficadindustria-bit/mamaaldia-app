@@ -9,6 +9,10 @@ App web instalable (PWA) para mamás: escribe o dicta como te salga y la asisten
 
 `api/lia.js` es una función de Vercel que conecta a Lía con Gemini. Necesita la variable de entorno `GEMINI_API_KEY` en el proyecto de Vercel. Sin la variable o sin código de acceso, la app usa la Lía básica (reglas en el navegador).
 
+## Cambiar y borrar con la voz
+
+`corregir.js` es el motor (busca de qué se habla, cambia, borra con confirmación y deshace) y `corregir-mama.js` dice qué se puede cambiar: remedios, citas, clases, pagos, topes, gastos, compras, pendientes, productos, lugares, precios, registros de salud, notas, datos de los hijos y ajustes. Funciona sin internet; con IA, Lía manda los cambios en `cambios` y la app los hace. Prueba: `node pruebas/voz-corregir.js`.
+
 ## Avisos con la app cerrada
 Reloj: cron-job.org cada minuto llama a /api/avisos?tick=1. Guarda los avisos en Upstash Redis (KV_REST_API_URL/TOKEN); sin Redis usa Blob cada 5 min.
 

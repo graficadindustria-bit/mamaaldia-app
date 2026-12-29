@@ -262,6 +262,7 @@ dialog h3{font-size:19px;margin-bottom:4px}
 <div id="toast" class="toast" hidden></div>
 <dialog id="dlg"><div class="in" id="dlgIn"></div></dialog>
 
+<script src="corregir.js?v=84"></script>
 <script>
 'use strict';
 /* ====================== utilidades ====================== */
@@ -652,7 +653,7 @@ function organize(text,now=new Date()){text=monNorm(text);
   const isKid=(kidN&&n.includes(kidN))||/\b(bebe|nena|nene|nina|nino|hija|hijo|la peque|el peque|mi peque|wawa|guagua)\b/.test(n);
   // terminar tratamiento
   if(/\b(termino|terminamos|ya termino|terminaron|ya esta san[oa]|se curo|suspend\w*|deja de dar\w*|dejar de dar\w*|ya no le (doy|damos|des)|quita\w* (el|la|los) (remedio|medicamento|tratamiento))\b/.test(n)&&S.meds.some(medActive)){
-   const act=S.meds.filter(medActive);let hit=act.filter(m=>n.includes(norm(m.name)));if(!hit.length&&(/san[oa]|se curo/.test(n)||act.length===1))hit=act;
+   const act=S.meds.filter(medActive);let hit=act.filter(m=>n.includes(norm(m.name)));const otra=[...n.matchAll(new RegExp(MED_RE.source,'g'))].some(x=>!/^(gotas|remedio|medicamento|medicina|jarabe|crema)$/.test(x[1]));if(!hit.length)hit=act.filter(m=>n.split(' ').some(w=>w.length>4&&CORREGIR.parecida(w,norm(m.name))));if(!hit.length&&(/san[oa]|se curo/.test(n)||(act.length===1&&!otra)))hit=act;
    if(hit.length){out.push({kind:'medStop',ids:hit.map(m=>m.id),label:'Tratamiento',detail:hit.map(m=>m.name).join(', ')+' terminado · lo quité de tu día',cls:'c-med'});
     if(/san[oa]|se curo/.test(n))out.push({kind:'health',obj:{id:uid(),ts:now.getTime(),type:'nota',text:'Ya está sana'+(hit.length?' · terminó '+hit.map(m=>m.name).join(', '):'')},label:'Salud',detail:'Anoté en el historial que ya está sana',cls:'c-salud'});continue}}
   // salud: síntomas / fiebre
@@ -678,7 +679,7 @@ function organize(text,now=new Date()){text=monNorm(text);
    const gaveNow=/\b(le di|ya le di|le dimos|tomo)\b/.test(n);
    if(t&&!gaveNow){const d=at(ymd(now),t);if(d.getTime()<now.getTime()-60*60000)d.setDate(d.getDate()+1);start=d.getTime()}
    const o={id:uid(),name:nm,dose,every:every||8,start,days,given:gaveNow?[now.getTime()]:[],forKid:isKid||!/\b(yo|me|tomar yo)\b/.test(n),created:now.getTime()};
-   out.push({kind:'meds',obj:o,label:'Medicamento',detail:nm+(dose?' '+dose:'')+' cada '+o.every+' h'+(days?' por '+days+' días':'')+(gaveNow?' · primera dosis registrada ahora':' · desde las '+hm(new Date(start))),cls:'c-med',med:true});used=true}}
+   out.push({kind:'meds',obj:o,sinCada:!every,sinDias:!days,label:'Medicamento',detail:nm+(dose?' '+dose:'')+' cada '+o.every+' h'+(days?' por '+days+' días':'')+(gaveNow?' · primera dosis registrada ahora':' · desde las '+hm(new Date(start))),cls:'c-med',med:true});used=true}}
   if(used)continue;
   // informe
   if(/\b(informe|resumen|cuanto gaste|cuanto llevo|como voy)\b/.test(n)){out.push({kind:'report',label:'Informe',detail:'',cls:'c-tarea',report:true});continue}
@@ -749,7 +750,7 @@ function organize(text,now=new Date()){text=monNorm(text);
 }
 function liaReply(text,lead,pre){
  const now=new Date();const {out,shopMarks}=text?organize(text,now):{out:[],shopMarks:[]};if(pre&&pre.length)out.unshift(...pre);
- const prevChecked=JSON.parse(JSON.stringify(S.shopChecked));const prevDis=[...(S.profile.dislikes||[])];const refs=[];const billPrev=[];const medPrev=[];const capPrev=[];
+ const prevChecked=JSON.parse(JSON.stringify(S.shopChecked));const prevDis=[...(S.profile.dislikes||[])];const refs=[];const billPrev=[];const medPrev=[];const capPrev=[];const medMod=[];
  const lines=[];
  for(const a of out){
   if(a.kind==='dislike'){S.profile.dislikes=[...new Set([...(S.profile.dislikes||[]),norm(a.obj.n)])];continue}
@@ -760,7 +761,9 @@ function liaReply(text,lead,pre){
   if(a.billPaid){const b=S.bills.find(x=>x.id===a.billPaid);if(b){billPrev.push({id:b.id,due:b.due});b.due=nextDue(b.due,b.per)}}
   if(a.kind==='priceLog'){S.priceLog=S.priceLog||[];applyPrice(a.obj)}
   if(['health','meds'].includes(a.kind)||(a.kind==='events'&&a.obj.who==='kid'))a.obj.kid=a.obj.kid||kidFromText(a.obj.raw||a.obj.title||a.obj.text||text);
-  S[a.kind].push(a.obj);refs.push({k:a.kind,id:a.obj.id});
+  if(a.kind==='meds'){const ya=S.meds.find(m=>medActive(m)&&kidOf(m)===kidOf(a.obj)&&norm(m.name)!=='medicamento'&&CORREGIR.parecida(norm(m.name),norm(a.obj.name))); // el mismo remedio se actualiza, no se duplica
+   if(ya){medMod.push(JSON.stringify(ya));if(a.obj.dose)ya.dose=a.obj.dose;if(!a.sinCada)ya.every=a.obj.every;if(!a.sinDias)ya.days=Math.ceil((Date.now()-ya.start)/864e5-.01)+a.obj.days;ya.given.push(...a.obj.given);if(!a.obj.given.length&&!ya.given.length)ya.start=a.obj.start;a.label='Medicamento actualizado';a.detail=LIA_CORRIGE.tipos.medicamento.resumen(ya);LIA_CORRIGE.guardado('meds',ya);continue}}
+  S[a.kind].push(a.obj);refs.push({k:a.kind,id:a.obj.id});LIA_CORRIGE.guardado(a.kind,a.obj);
  }
  for(const m of shopMarks){if(m.startsWith('x:')){const x=S.extraShop.find(e=>e.id===m.slice(2));if(x)x.checked=true}else S.shopChecked[m.slice(2)]=true}
  const real=out.filter(a=>!a.note&&!a.report);const undoable=out.some(a=>a.obj||a.keys||a.ids||a.cat);
@@ -782,17 +785,17 @@ function liaReply(text,lead,pre){
    if(prev){const d=Math.round((now-prev.ts)/864e5);lines.push('La última vez que compraste '+it.toLowerCase()+' fue hace '+d+' día'+(d===1?'':'s')+'.')}}}
  if(out.some(a=>a.kind==='events'&&a.obj.cat==='salud'))lines.push('Te aviso 1 hora antes.');
  if(out.some(a=>a.kind==='dislike'))lines.push('Toca "Nuevo menú" en Comidas para aplicar el cambio.');
- S.chat.push({id:uid(),from:'lia',ts:Date.now(),text:msg,cards:out.filter(a=>!a.report).map(a=>({label:a.label,detail:a.detail,cls:a.cls})),extra:lines.join('\n'),refs,prevChecked,prevDis,billPrev,medPrev,capPrev,undo:real.length>0&&undoable});
+ S.chat.push({id:uid(),from:'lia',ts:Date.now(),text:msg,cards:out.filter(a=>!a.report).map(a=>({label:a.label,detail:a.detail,cls:a.cls})),extra:lines.join('\n'),refs,prevChecked,prevDis,billPrev,medPrev,capPrev,medMod,undo:real.length>0&&undoable});
  save();
 }
 function undoMsg(id){const m=S.chat.find(x=>x.id===id);if(!m||!m.refs)return;
- for(const r of m.refs)S[r.k]=S[r.k].filter(o=>o.id!==r.id);S.shopChecked=m.prevChecked||S.shopChecked;for(const cp of (m.capPrev||[])){if(cp.v==null)delete S.caps[cp.c];else S.caps[cp.c]=cp.v}for(const id of (m.medPrev||[])){const md=S.meds.find(x=>x.id===id);if(md)md.stopped=false}for(const bp of (m.billPrev||[])){const b=S.bills.find(x=>x.id===bp.id);if(b)b.due=bp.due}S.profile.dislikes=m.prevDis||S.profile.dislikes;
+ for(const r of m.refs)S[r.k]=S[r.k].filter(o=>o.id!==r.id);S.shopChecked=m.prevChecked||S.shopChecked;for(const cp of (m.capPrev||[])){if(cp.v==null)delete S.caps[cp.c];else S.caps[cp.c]=cp.v}for(const id of (m.medPrev||[])){const md=S.meds.find(x=>x.id===id);if(md)md.stopped=false}for(const x of (m.medMod||[])){const v=JSON.parse(x),i=S.meds.findIndex(q=>q.id===v.id);if(i>=0)S.meds[i]=v}for(const bp of (m.billPrev||[])){const b=S.bills.find(x=>x.id===bp.id);if(b)b.due=bp.due}S.profile.dislikes=m.prevDis||S.profile.dislikes;
  m.undone=true;m.undo=false;save();render();toast('Deshecho')}
 
 /* ====================== agenda: cálculos ====================== */
 function eventsOn(ds){const dw=fromYmd(ds).getDay();return S.events.filter(e=>e.recur?(e.recur.includes(dw)&&(!e.created||e.created<=ds)):e.date===ds).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'))}
 function medEnd(m){return m.days?m.start+m.days*864e5:Infinity}
-function medNext(m){const last=m.given.length?Math.max(...m.given):null;const nx=last?last+m.every*36e5:m.start;return nx>=medEnd(m)?null:nx}
+function medNext(m){const last=m.given.length?Math.max(...m.given):null;const nx=m.prox&&(!last||m.prox>last)?m.prox:last?last+m.every*36e5:m.start;return nx>=medEnd(m)?null:nx}
 function medActive(m){return !m.stopped&&medNext(m)!==null}
 function medDosesOn(m,ds){const d0=fromYmd(ds).getTime(),d1=d0+864e5;const res=[];
  for(const g of m.given)if(g>=d0&&g<d1)res.push({t:g,done:true});
@@ -977,7 +980,7 @@ async function checkCode(c){try{const r=await fetch('/api/lia',{method:'POST',he
 function liaCtx(){const now=new Date();
  return {moneda:{simbolo:curS(),nombre:curN()},voz:!!(typeof vz!=='undefined'&&vz.abierto),hoy:now.toLocaleDateString('es-BO',{weekday:'long',day:'numeric',month:'long',year:'numeric'}),hora:hm(now),mama:S.profile.mom,rol:S.profile.rol||'',
   peque:{nombre:S.profile.kid||'',edad:S.profile.birth?ageText():'',condicion:S.profile.cond||''},hijos:kids().map(k=>({nombre:k.name,edad:k.birth?ageTextOf(k.birth):'',condicion:k.cond||''})),ciudad:S.profile.city||'',
-  contexto:{pendientes:S.tasks.filter(t=>!t.done&&(!t.due||t.due<Date.now()+864e5)).slice(-15).map(t=>t.text+(t.due?' ('+fmtDate(new Date(t.due))+' '+hm(new Date(t.due))+')':'')),tiendas_guardadas:[...new Set((S.priceLog||[]).map(x=>x.store).filter(Boolean))].slice(0,15),medicamentos_activos:S.meds.filter(medActive).map(m=>m.name+(m.dose?' '+m.dose:'')+' cada '+m.every+' h'),pagos_fijos:S.bills.map(b=>b.name+' Bs '+b.amount),productos:S.items.map(i=>i.name),no_le_gusta:S.profile.dislikes||[],alergias:S.profile.allergies||[]},
+  contexto:{pendientes:S.tasks.filter(t=>!t.done&&(!t.due||t.due<Date.now()+864e5)).slice(-15).map(t=>t.text+(t.due?' ('+fmtDate(new Date(t.due))+' '+hm(new Date(t.due))+')':'')),tiendas_guardadas:[...new Set((S.priceLog||[]).map(x=>x.store).filter(Boolean))].slice(0,15),medicamentos_activos:S.meds.filter(medActive).map(m=>m.name+(m.dose?' '+m.dose:'')+' cada '+m.every+' h'),pagos_fijos:S.bills.map(b=>b.name+' Bs '+b.amount),productos:S.items.map(i=>i.name),no_le_gusta:S.profile.dislikes||[],alergias:S.profile.allergies||[]},guardado:(()=>{const g=CORREGIR.paraIA();let n=0;g.guardado=g.guardado.reverse().filter(x=>(n+=x.length+3)<2600);return g})(),
   trato:(S.usted||(S.usted=S.chat.slice(-4).some(m=>m.from==='me'&&/\busted\b/i.test(m.text||'')&&/(trat|habl|dir[ií]j|diga)/i.test(m.text||''))))?'usted':'tu',
   historial:S.chat.filter(m=>!m.typing&&!m.retry&&!(m.from==='lia'&&/no (te )?(puedo|pude|logr[eé]|logro) (escuchar|o[ií]r|entender)/i.test(m.text||''))).slice(-6).map(m=>(m.from==='me'?'Mamá: ':'Lía: ')+String(m.text||'').slice(0,300))}}
 async function liaAsk2(body){const t0=Date.now();try{const j=await liaAsk(body);j.ms=Date.now()-t0;return j}catch(e){if(e.message==='codigo'||e.message==='vencido'||e.message==='no-entendi'||/^limite/.test(e.message)||e.name==='AbortError'||Date.now()-t0>15000)throw e;await new Promise(r=>setTimeout(r,1200));return liaAsk(body)}}
@@ -1016,6 +1019,8 @@ function marcaHecho(txt){setTimeout(()=>{try{pushSync(false)}catch(e){}},500);co
  if(best.k==='e'){o.hecho=o.hecho||{};o.hecho[ds]=1;return o.title}
  o.given.push(now);S.health.push({id:uid(),kid:kidOf(o),ts:now,type:'dosis',text:'Dosis de '+o.name+(o.dose?' '+o.dose:'')});return 'Dosis de '+o.name}
 function applyAI(j,fallbackText){
+ try{const cr=CORREGIR.deIA(j.cambios);if(cr){j.respuesta=cr.decir;j.menu=null;j.ir=null;if(!(j.eventos||[]).length&&!(j.pendientes||[]).length&&!(j.precios||[]).length&&!(j.frases||[]).length&&!(j.hechos||[]).length&&!(j.hijos_cambios||[]).length){S.chat.push({id:uid(),from:'lia',ts:Date.now(),text:cr.decir});save();return cr.decir}}
+  else if(CORREGIR.pide(fallbackText||'')&&CORREGIR.mentira(j.respuesta)&&!(j.eventos||[]).length&&!(j.pendientes||[]).length&&!(j.precios||[]).length&&!(j.frases||[]).length&&!(j.hechos||[]).length&&!(j.hijos_cambios||[]).length&&!j.menu)j.respuesta='No encontré qué cambiar, así que no toqué nada. Dime el nombre tal como lo anotaste y cómo debe quedar.'}catch(e){}
  try{const hs=Array.isArray(j.hechos)?j.hechos:[];const hechos=[];for(const h of hs){const r=marcaHecho(String(h||''));if(r)hechos.push('✓ '+r)}
   if(hechos.length){save();if(!(j.respuesta||'').trim())j.respuesta='Listo, lo marqué como hecho.';j.respuesta=j.respuesta.trim()+'\n'+hechos.join('\n')}}catch(e){}
  try{const hc=Array.isArray(j.hijos_cambios)?j.hijos_cambios:[];let cam=false;for(const c of hc){if(!c)continue;const ks=kids();const act=norm(String(c.actual||''));let k=act?ks.find(x=>norm(x.name)===act)||ks.find(x=>norm(x.name).startsWith(act.slice(0,3))):null;if(!k&&act&&ks.length===1)k=ks[0];
@@ -1046,7 +1051,7 @@ const LUGARES_NAV=[[/\b(lugares?|sitios?)\b/,'comidas','lugares','los lugares'],
 function liaLocal(v){const ps=String(v||'').split(/[.?!¿¡;]+|\s+y\s+(?=(?:vamos|ve|ir|abre|muestra|llevame|podemos|quiero)\b)/i).map(x=>x.trim()).filter(Boolean);if(ps.length>1){for(let i=ps.length-1;i>=0;i--){const o=liaLocal1(ps[i]);if(o)return o}return liaLocal1(v)}return liaLocal1(v)}
 function liaLocal1(v){let n=norm(v).replace(/[¿?¡!.,;:]/g,' ').replace(/\s+/g,' ').trim();n=n.replace(/^(hola|ola|oye|hey)\s+(lia|lea|leah)\s*/,'').replace(/^(lia|por favor|porfa)\s+/,'').trim();
  if(!n)return null;const pal=n.split(' ').length;
- if(pal<=6&&(CALLA_RE.test(n)||/^(no\s+)?(para|alto|ya|nada|olvidalo|dejalo|no importa)(\s+(por favor|porfa))?$/.test(n)))return {calla:true};
+ if(pal<=6&&((CALLA_RE.test(n)&&!(/^cancela\w* \S/.test(n)&&!/^cancela\w* (todo|eso|ya|por favor|porfa)$/.test(n)))||/^(no\s+)?(para|alto|ya|nada|olvidalo|dejalo|no importa)(\s+(por favor|porfa))?$/.test(n)))return {calla:true};
  if(pal<=8&&/\b(muestra(me)?|mostrar|abre|abrir|abreme|ve|vete|vamos|ir|ire|llevame|lleva|ensena(me)?|ver|quiero ver|pasa(me)?|anda|entra|entrar|yendo|podemos ir|quiero ir)\b/.test(n)&&!/\b(arma|armame|haz|hazme|crea|creame|prepara|preparame|dame|planifica|organiza|dias|semana entera|nuevo)\b/.test(n)){
   {const d=liaDia(n,pal);if(d)return d}
   for(const [re,tab,seg,txt] of LUGARES_NAV)if(re.test(n))return {tab,seg,txt}}
@@ -1104,7 +1109,8 @@ function vozDecir(t,luego){vozParar();vz.hablando=true;vzEstado('Lía responde',
 function vozNombres(t){try{for(const k of kids()){const nk=norm(k.name||'');if(nk.length<3)continue;t=t.replace(/[A-Za-zÁÉÍÓÚáéíóúÑñÜü]+/g,w=>{const nw=norm(w);if(nw===nk)return w;if((nw===nk+'s'||nw===nk+'h'||(nw.length===nk.length&&nw.slice(0,-1)===nk.slice(0,-1)&&nk.length>=4)))return k.name;return w})}}catch(e){}return t}
 async function vozProcesar(t){t=vozNombres(t);clearTimeout(vz.reloj);vozParar();$('#vzSaid').textContent='«'+t+'»';$('#vzResp').textContent='';vzEstado('Lía está pensando','piensa');
  const n=norm(t).replace(/[¿?¡!.,;:]/g,' ').replace(/\s+/g,' ').trim().replace(/^(no\s+)?(lia|lea|ok|ya|bueno|listo)\s+/,'');
- if(n.split(' ').length<=5&&/^(gracias|muchas gracias|eso es todo|eso seria todo|nada mas|chau|chao|adios|hasta luego|hasta manana|buenas noches)\b/.test(n)){vozDecir('Con gusto. Aquí estoy cuando me necesites.',vozCerrar);return}
+ if(!CORREGIR.espera()&&n.split(' ').length<=5&&/^(gracias|muchas gracias|eso es todo|eso seria todo|nada mas|chau|chao|adios|hasta luego|hasta manana|buenas noches)\b/.test(n)){vozDecir('Con gusto. Aquí estoy cuando me necesites.',vozCerrar);return}
+ {const c=LIA_CORRIGE.contesta(t);if(c){vozDecir(c.decir,vozEscuchar);return}}
  if(HECHO_RE.test(norm(t))&&n.split(' ').length<=25){let r=marcaHecho(t);if(!r&&/\b(medicament|remedio|jarabe|pastilla|dosis|gotas|antibiotic)/.test(norm(t))&&!/\bcada\s+\d|\bpor\s+\d+\s+dias|veces al dia/.test(norm(t))){S.health.push({id:uid(),kid:kidFromText(t),ts:Date.now(),type:'dosis',text:'Le di el medicamento'});r='la dosis de ahora, en su historial de Salud'}if(r){save();render();S.chat.push({id:uid(),from:'me',ts:Date.now(),text:t},{id:uid(),from:'lia',ts:Date.now(),text:'Listo, lo marqué como hecho: '+r+'.'});save();vozDecir('Listo, lo marqué como hecho: '+r+'.',vozEscuchar);return}}
  const lo=liaLocal(t);
  if(lo&&lo.calla){vozCerrar();return}
@@ -1119,6 +1125,7 @@ async function vozProcesar(t){t=vozNombres(t);clearTimeout(vz.reloj);vozParar();
 async function talk(v,opts={}){
  const img=pendImg;pendImg=null;aiCode.was=!!aiCode();
  S.chat.push({id:uid(),from:'me',text:v,img:img&&img.thumb,ts:Date.now()});const inp=$('#ci');if(inp)inp.value='';const qa=$('#qa');if(qa)qa.value='';
+ if(!img&&!opts.voz&&LIA_CORRIGE.contesta(v,true)){render();speakLast();return}
  if(!pendImg&&!img){if(HECHO_RE.test(norm(v))&&!opts.voz){const r=marcaHecho(v);if(r){S.chat.push({id:uid(),from:'lia',ts:Date.now(),text:'Listo, lo marqué como hecho: '+r+'.'});save();render();speakLast();return}}const lo=liaLocal(v);if(lo&&!(lo.nada&&(aiCode()||pruebaOk()))){liaLocalHaz(lo);return}}
  if(!aiCode()&&!pruebaOk()){if(menuBasico(v)){render();if(opts.speak)speakLast();return}if(/\b(consejo|consejos|aconsej\w*|gu[ií]ame|orient\w*|qu[eé] (hago|le doy|puedo hacer)|es normal|me preocupa|ayudame con|ay[uú]dame con)\b/i.test(v)){S.chat.push({id:uid(),from:'lia',ts:Date.now(),text:'Para darte consejos y guías (también con fotos) necesito estar en modo Lía con IA. Esta semana ya usaste tus mensajes de prueba: con el plan Pro me tienes todos los días (míralo en Ajustes › Planes). Si ya tienes código, toca "Activar Lía con IA". Mientras tanto, si es urgente, llama a tu pediatra.'});save();render();return}liaReply(v);render();if(opts.speak)speakLast();return}
  typingOn();busy=true;
@@ -1133,7 +1140,7 @@ async function talkVoice(blob,secs){const img=pendImg;pendImg=null;espera();
  const me={id:uid(),from:'me',text:'🎤 Nota de voz ('+secs+' s)',img:img&&img.thumb,ts:Date.now()};S.chat.push(me);lastVoice={blob,secs,meId:me.id};S.tab='lia';typingOn();busy=true;
  try{const b64=await new Promise((ok,ko)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(',')[1]);fr.onerror=ko;fr.readAsDataURL(blob)});
   const j=await liaAsk2(Object.assign({audio:b64,mime:blob.type||'audio/webm'},img?{imagen:img.full,imgMime:'image/jpeg'}:{}));typingOff();
-  lastVoice=null;if(j.transcripcion)me.text='🎤 '+j.transcripcion;const lo=!img&&liaLocal(j.transcripcion||'');if(lo){busy=false;liaLocalHaz(lo);return}applyAI(j,j.transcripcion||'');}
+  lastVoice=null;if(j.transcripcion)me.text='🎤 '+j.transcripcion;if(!img&&j.transcripcion&&LIA_CORRIGE.contesta(j.transcripcion,true)){busy=false;save();render();speakLast();return}const lo=!img&&liaLocal(j.transcripcion||'');if(lo){busy=false;liaLocalHaz(lo);return}applyAI(j,j.transcripcion||'');}
  catch(e){typingOff();me.text='🎤 Nota de voz ('+secs+' s)';S.chat.push({id:uid(),from:'lia',ts:Date.now(),retry:e.message!=='codigo',text:e.message==='no-entendi'?'No alcancé a entender bien tu nota de voz. ¿Me la repites un poquito más cerca del celular, o me la escribes? Si quieres, toca Reintentar.':'Ay, no pude escuchar tu nota de voz'+(e.message==='codigo'?' porque tu código de IA no es válido.':'. Toca Reintentar y la vuelvo a enviar, sin grabarla de nuevo.'),extra:errTxt(e).trim()||undefined});}
  busy=false;save();render();speakLast()}
 
@@ -1956,5 +1963,6 @@ setInterval(()=>{if(S&&S.profile.mom){tick();if(S.tab==='hoy'&&!rec&&!busy&&!$('
 setTimeout(tick,1500);setTimeout(prefetchHello,2500);setTimeout(refreshPlan,1500);
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
+<script src="corregir-mama.js?v=84"></script>
 </body>
 </html>
