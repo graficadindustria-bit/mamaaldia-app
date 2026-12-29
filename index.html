@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#F2E4DA" id="mtc">
 <script>function aplicarTema(t){var d=t==='oscuro'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.setAttribute('data-theme',d?'dark':'light');var m=document.getElementById('mtc');if(m)m.content=d?'#211A17':'#F2E4DA'}try{aplicarTema((JSON.parse(localStorage.getItem('mamaaldia-v1')||'{}').tema)||'claro')}catch(e){aplicarTema('claro')}</script>
-<meta name="description" content="Mamá al Día: escribe como te salga y Lía te ordena agenda, medicamentos, menú y compras. Versión de prueba.">
+<meta name="description" content="Mamá al Día: escribe como te salga y Lía te ordena agenda, medicamentos, menú y compras.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon-v6.png">
 <link rel="apple-touch-icon" href="apple-touch-icon-v6.png">
@@ -13,6 +13,17 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mamá al Día">
 <title>Mamá al Día</title>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Mamá al Día">
+<meta property="og:locale" content="es_BO">
+<meta property="og:title" content="Mamá al Día · Tu día en orden, con solo hablar">
+<meta property="og:description" content="Le cuentas a Lía lo que tienes en la cabeza y ella ordena agenda, remedios, menú, compras y gastos.">
+<meta property="og:url" content="https://mamaaldia-app.vercel.app/">
+<meta property="og:image" content="https://mamaaldia-app.vercel.app/og-mama-al-dia.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://mamaaldia-app.vercel.app/og-mama-al-dia.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -1699,7 +1710,7 @@ function openSettings(){const p=S.profile;dlg(`<h3>Ajustes</h3><button class="bt
  <button class="btn ghost block" style="margin-top:8px" onclick="exportData()">Descargar respaldo</button>
  <label class="btn ghost block" style="margin-top:8px;display:grid;place-items:center">Cargar respaldo<input type="file" accept=".json" hidden onchange="importData(this.files[0])"></label>
  <button class="btn ghost block" style="margin-top:8px;color:var(--danger)" onclick="confirmInline('¿Borrar todos tus datos de este celular?',()=>{localStorage.removeItem(KEY);S=null;render()})">Borrar todo</button>
- <p class="tiny muted" style="margin-top:14px">Versión de prueba. Tus datos y los de tu peque se guardan solo en este celular. Con Lía con IA, lo que le escribes o le dices se envía a la IA de Google (Gemini) solo para entenderlo y responderte; no lo guardamos en ningún servidor. Si borras los datos del navegador se pierden, por eso descarga un respaldo cada semana. Las porciones y la información de salud son guía general y no reemplazan al pediatra.</p>
+ <p class="tiny muted" style="margin-top:14px">Tus datos y los de tu peque se guardan solo en este celular. Con Lía con IA, lo que le escribes o le dices se envía a la IA de Google (Gemini) solo para entenderlo y responderte; no lo guardamos en ningún servidor. Si borras los datos del navegador se pierden, por eso descarga un respaldo cada semana. Las porciones y la información de salud son guía general y no reemplazan al pediatra.</p>
  <button class="btn ghost block" onclick="closeDlg()">Cerrar</button>`)}
 function kidRow(k){return `<div class="card kidrow" data-id="${k.id}" style="padding:10px;margin:6px 0"><div class="row"><div style="flex:1"><input class="inp kN" placeholder="Nombre" value="${esc(k.name)}"></div><div style="flex:1"><input class="inp kB" type="date" value="${k.birth||''}"></div>${kids().length>1||k.id.startsWith('n')?`<button class="btn sm ghost" onclick="this.closest('.kidrow').remove()" aria-label="Quitar">✕</button>`:''}</div><textarea class="inp kC" rows="2" style="margin-top:6px" placeholder="Condición o cuidado especial (opcional): autismo, síndrome de Down, asma, TDAH…">${esc(k.cond||'')}</textarea></div>`}
 function addKidRow(){if(!esPro()&&document.querySelectorAll('.kidrow').length>=2){toast('El plan Gratis es para 2 hijos. Con el plan Pro agregas todos los que quieras (mira Planes, arriba)');return}const d=document.createElement('div');d.innerHTML=kidRow({id:'n'+uid(),name:'',birth:'',cond:''});$('#kidsEd').appendChild(d.firstElementChild)}
@@ -1743,7 +1754,7 @@ async function pushTest(){try{const sub=await pushSub(true);if(!sub){toast('Prim
 
 /* ====================== novedades y recorrido ====================== */
 const NOV_V='2026-12-09';
-const NOVEDADES=[['🎙️','Conversa con Lía por voz','Toca a Lía (abajo al centro) o di "Hola Lía" y háblale con calma: ella te espera, te responde hablando y te vuelve a escuchar. Toca la esfera cuando termines de hablar o para que se calle. Para cerrar, di "gracias".'],['🎁','10 días de prueba completa','Toda mamá nueva tiene 10 días con todo lo del plan Pro: Lía con IA, notas de voz, fotos y menú por edad. Después sigue gratis con lo básico, o pasa al Pro.'],['▶️','Recorrido guiado con ejemplos','Lía te muestra cómo se hace: escribe sola una cita, un remedio, una compra, un gasto, un precio y el menú, y te lleva a ver dónde quedó guardado cada uno. Al terminar, los ejemplos se borran y tus datos quedan como estaban.'],['💎','Planes Gratis y Pro','Con el plan Gratis pruebas Lía con IA: 10 mensajes por semana. Con el plan Pro (Bs 29 al mes) la tienes todos los días, con notas de voz, fotos y menú por edad. Las primeras 100 mamás lo tienen a Bs 19. Míralo en Ajustes › Planes.'],['🍲','Menú a medida para cada hijo','Pídele a Lía: "arma un menú de 15 días para mi niña de 2 años". Lo hace por los días que quieras (7, 15, 20 o un mes), según su edad, alergias y lo que no le gusta. Si tienes varios hijos, te pregunta para cuál. Lo ves en Menú y lo puedes compartir por WhatsApp.'],['✅','Todo activado desde el inicio','La voz de Lía, "Hola Lía" y los avisos ya vienen encendidos. La primera vez, acepta el permiso de avisos. Puedes apagar cualquier cosa en Ajustes.'],['🔔','Avisos con la app cerrada','Tus citas, remedios y pagos te avisan aunque no tengas la app abierta. Toca el aviso y Lía te lo dice en voz alta.'],['🎙️','Lía con voz nueva','Una voz más cálida y con acento latinoamericano. Y si activas "Hola Lía", empieza a escucharte sin tocar nada.'],['🔊','Si la voz de Lía cambia de tono','La voz principal de Lía tiene un cupo de uso diario. Cuando se agota, la app usa la voz de tu celular, que suena distinta, hasta que el cupo se renueva al día siguiente. Esto pasa solo en esta fase de prueba: en la versión de Play Store, la voz suave de Lía será la voz de toda la app, siempre.'],['🌸','Colores nuevos','Tonos nude y oro rosa, más suaves. Si prefieres el modo oscuro, está en Ajustes.'],['🌿','Frases de calma','Al abrir la app, una frase para respirar y empezar el día con calma.'],['🙋','Te habla de usted si prefieres','Actívalo en Ajustes y Lía te tratará de usted.'],['📍','Lugares para ir con niños','Parques, restaurantes, terapias y pediatras de tu ciudad, en Menú › Lugares.']];
+const NOVEDADES=[['🎙️','Conversa con Lía por voz','Toca a Lía (abajo al centro) o di "Hola Lía" y háblale con calma: ella te espera, te responde hablando y te vuelve a escuchar. Toca la esfera cuando termines de hablar o para que se calle. Para cerrar, di "gracias".'],['▶️','Recorrido guiado con ejemplos','Lía te muestra cómo se hace: escribe sola una cita, un remedio, una compra, un gasto, un precio y el menú, y te lleva a ver dónde quedó guardado cada uno. Al terminar, los ejemplos se borran y tus datos quedan como estaban.'],['🍲','Menú a medida para cada hijo','Pídele a Lía: "arma un menú de 15 días para mi niña de 2 años". Lo hace por los días que quieras (7, 15, 20 o un mes), según su edad, alergias y lo que no le gusta. Si tienes varios hijos, te pregunta para cuál. Lo ves en Menú y lo puedes compartir por WhatsApp.'],['✅','Todo activado desde el inicio','La voz de Lía, "Hola Lía" y los avisos ya vienen encendidos. La primera vez, acepta el permiso de avisos. Puedes apagar cualquier cosa en Ajustes.'],['🔔','Avisos con la app cerrada','Tus citas, remedios y pagos te avisan aunque no tengas la app abierta. Toca el aviso y Lía te lo dice en voz alta.'],['🎙️','Lía con voz nueva','Una voz más cálida y con acento latinoamericano. Y si activas "Hola Lía", empieza a escucharte sin tocar nada.'],['🔊','Si la voz de Lía cambia de tono','La voz principal de Lía tiene un cupo de uso diario. Cuando se agota, la app usa la voz de tu celular, que suena distinta, hasta que el cupo se renueva al día siguiente. Esto pasa solo en esta fase de prueba: en la versión de Play Store, la voz suave de Lía será la voz de toda la app, siempre.'],['🌸','Colores nuevos','Tonos nude y oro rosa, más suaves. Si prefieres el modo oscuro, está en Ajustes.'],['🌿','Frases de calma','Al abrir la app, una frase para respirar y empezar el día con calma.'],['🙋','Te habla de usted si prefieres','Actívalo en Ajustes y Lía te tratará de usted.'],['📍','Lugares para ir con niños','Parques, restaurantes, terapias y pediatras de tu ciudad, en Menú › Lugares.']];
 function novedades(auto){try{localStorage.setItem('md-nov',NOV_V)}catch(e){}
  dlg(`<h3 style="margin-bottom:2px">Novedades de Mamá al Día</h3><div class="tiny muted" style="margin-bottom:10px">Lo nuevo de esta versión</div>
  <div class="novs">${NOVEDADES.map(([i,t,d])=>`<div class="nov"><span class="ni">${i}</span><div><b>${t}</b><div class="small muted">${d}</div></div></div>`).join('')}</div>
@@ -1882,7 +1893,7 @@ function renderWelcome(){
  ${installBanner(true)}
  <button class="btn block" onclick="startForm()">Empezar</button>
  <button class="btn ghost block" style="margin-top:8px" onclick="loadDemo()">Ver con datos de ejemplo</button>
- <p class="tiny muted" style="margin-top:14px;text-align:center">Versión de prueba. Tus datos quedan solo en este celular.</p></div>`}
+ <p class="tiny muted" style="margin-top:14px;text-align:center">Tus datos quedan solo en este celular.</p></div>`}
 function startForm(){$('#root').innerHTML=`<div class="welcome" style="justify-content:flex-start">
  <h1 style="font-size:26px;margin-top:10px">Cuéntame de ustedes</h1><p>Solo lo necesario para ordenar tu día.</p>
  <label class="f">Tu nombre</label><input class="inp" id="fM" placeholder="Andrea">
